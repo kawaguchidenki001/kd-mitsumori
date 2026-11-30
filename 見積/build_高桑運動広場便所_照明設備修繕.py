@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""高桑運動広場便所 照明設備修繕（岐阜市 ぎふ魅力づくり推進部 市民スポーツ課 御中）R8.11.30
+"""高桑運動広場便所 照明設備修繕（岐阜市長 柴橋正直 様）R8.12.1
    依頼：市民スポーツ課（R8.11.26 FAX）「高桑運動広場の便所の照明設備について、現場確認の上、LEDへ変えるお見積り」。
    Kの指示：富永電機の見積（No.1130 R8.11.30「高桑グランド便所」）の 1 と 3 のみ（2 は不要）。
      1：V形 防水 2500lm ランプ取替可能型 NNFW41001LE9 ×4（定価39,200・NET 9,800/台）＋ LDL40SN1925K ×4（定価16,500・NET 4,125/本）
@@ -50,8 +50,8 @@ K_AMT = TOTAL - SUB - W_AMT
 rows.append({"name": "法定福利費", "welfare": 16.5, "adj": W_AMT - w_raw})
 rows.append({"name": "諸経費", "rate": 12.0, "adj": K_AMT - k_raw})
 
-data = {"header": {"name": "高桑運動広場便所　照明設備修繕", "client": "岐阜市　ぎふ魅力づくり推進部", "client2": "市民スポーツ課",   # 1行だと字が小さくなるので2行に
-                   "honorific": "御中", "date": "2026-11-30", "staff": "河口", "no": ""},
+data = {"header": {"name": "高桑運動広場便所　照明設備修繕", "client": "岐阜市長　柴橋正直",   # R8.11.30 Kの指示（当初は 岐阜市 ぎふ魅力づくり推進部／市民スポーツ課 御中）
+                   "honorific": "様", "date": "2026-12-01", "staff": "河口", "no": ""},   # 日付は Kの指示で R8.12.1
         "place": "高桑運動広場　便所", "validity": "発行日より1ヶ月", "remarks": "", "notes": [],
         "addrKind": "public", "taxMode": "in", "taxRate": 10, "rows": rows}   # R8.11.30 Kの指示：税込
 root = "/home/user/kd-mitsumori"
