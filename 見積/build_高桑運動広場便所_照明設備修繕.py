@@ -28,10 +28,10 @@ s += it("LED防水型照明器具", "NNFW41001LE9　40形 2500lm", 4, "台", sig
 s += it("直管LEDランプ", "LDL40SN1925K", 4, "本", sig(4_125 / 0.8), 0, "富永No.1130-1 定価16,500 NET4,125÷0.8")
 s += it("LED防湿防雨型照明器具", "NNFW21825LE9　20形", 1, "台", sig(17_415 / 0.8), 0, "富永No.1130-3 定価40,500 NET17,415÷0.8")
 s += it("直管LEDランプ", "LDL20SN1112K", 1, "本", sig(3_625 / 0.8), 0, "富永No.1130-3 定価14,500 NET3,625÷0.8")
-s += it("照明器具取替", "40形　撤去・取付・結線", 4, "台", sig(5_020 * 1.5 + 2_210), 5_020 + jsround(2_210 * 2 / 3),
-        "DB LED直付 防湿防雨形 RP-4-22 労務費5,020×1.5＋撤去2,210")
-s += it("照明器具取替", "20形　撤去・取付・結線", 1, "台", sig(3_299 * 1.5 + 1_460), 3_299 + jsround(1_460 * 2 / 3),
-        "DB LED直付 防湿防雨形 RP-2-14 労務費3,299×1.5＋撤去1,460")
+# R8.11.30 Kの指示：照明器具取替は「取替工料 1式」に（40形4台・20形1台の手間をまとめる）
+T40 = sig(5_020 * 1.5 + 2_210); T20 = sig(3_299 * 1.5 + 1_460)            # 9,740・6,410（DB 防湿防雨形 労務費×1.5＋撤去）
+PL = 4 * (5_020 + jsround(2_210 * 2 / 3)) + (3_299 + jsround(1_460 * 2 / 3))
+s += it("取替工料", "", 1, "式", sig(4 * T40 + T20), PL, f"40形 {T40:,}×4台＋20形 {T20:,}×1台（撤去・取付・結線）")
 s += it("撤去品処分費", "", 1, "式", 5 * 1_000 + 5 * 500, 0, "★蛍光灯5本×1,000＋器具本体5台×500（既設は1灯と想定）")
 others = s
 SUB = int(others * 1.03) // 10_000 * 10_000            # Kの標準：雑材以外×1.03 を1万円単位に切り捨て
@@ -45,7 +45,7 @@ assert s == SUB
 labor = sum(r["qty"] * r["pl"] for r in rows)
 w_raw = jsround(labor * 16.5 / 100); W_AMT = w_raw // 100 * 100
 k_raw = jsround(SUB * 12 / 100)
-TOTAL = (SUB + W_AMT + k_raw) // 1000 * 1000
+TOTAL = (SUB + W_AMT + k_raw) // 10_000 * 10_000      # 税込表示なので計（税抜）を1万円単位に（税込も1,000円単位になる）
 K_AMT = TOTAL - SUB - W_AMT
 rows.append({"name": "法定福利費", "welfare": 16.5, "adj": W_AMT - w_raw})
 rows.append({"name": "諸経費", "rate": 12.0, "adj": K_AMT - k_raw})
@@ -53,7 +53,7 @@ rows.append({"name": "諸経費", "rate": 12.0, "adj": K_AMT - k_raw})
 data = {"header": {"name": "高桑運動広場便所　照明設備修繕", "client": "岐阜市　ぎふ魅力づくり推進部", "client2": "市民スポーツ課",   # 1行だと字が小さくなるので2行に
                    "honorific": "御中", "date": "2026-11-30", "staff": "河口", "no": ""},
         "place": "高桑運動広場　便所", "validity": "発行日より1ヶ月", "remarks": "", "notes": [],
-        "addrKind": "public", "taxMode": "ex", "taxRate": 10, "rows": rows}
+        "addrKind": "public", "taxMode": "in", "taxRate": 10, "rows": rows}   # R8.11.30 Kの指示：税込
 root = "/home/user/kd-mitsumori"
 fname = "高桑運動広場便所_照明設備修繕"; qname = "takakuwa-toilet-led"
 json.dump(data, open(f"{root}/見積/見積_{fname}.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
@@ -63,4 +63,4 @@ url = "https://kd-mitsumori.pages.dev/#import=" + base64.urlsafe_b64encode(paylo
 open(f"{root}/見積/取込リンク_{fname}.txt", "w").write(url + f"\nhttps://kd-mitsumori.pages.dev/#q={qname}\n")
 for r in rows:
     if "qty" in r: print(f"  {(r['name']+' '+r['spec'])[:38]:40}{r['qty']:>3}{r['unit']}{r['price']:>8,}{r['qty']*r['price']:>9,}  pl{r['pl']:>6}  {r['note']}")
-print(f"小計 {SUB:,}／法定福利費 {W_AMT:,}（労務費 {labor:,}×16.5%={w_raw:,}）／諸経費 {K_AMT:,}（12%={k_raw:,}）／計（税抜）{TOTAL:,}")
+print(f"小計 {SUB:,}／法定福利費 {W_AMT:,}（労務費 {labor:,}×16.5%={w_raw:,}）／諸経費 {K_AMT:,}（12%={k_raw:,}）／計（税抜）{TOTAL:,}／消費税 {jsround(TOTAL*0.1):,}／税込 {TOTAL+jsround(TOTAL*0.1):,}")
