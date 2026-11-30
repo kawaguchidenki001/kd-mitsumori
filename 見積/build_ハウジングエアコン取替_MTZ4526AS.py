@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""ハウジングエアコン取替工事（三菱 壁埋込形 MTZ-4526AS）R8.11.30　宛名・場所は未定（空欄）
+"""ハウジングエアコン取替工事（三菱 壁埋込形 MTZ-4526AS）R8.11.30　株式会社廣瀬工務店 御中／岐阜市菅生
    Kの指示：MTZ-4526AS（仕様書 SY-MTZ4526AS）と同等品の旧型番から取替。
      既設の配管は隠蔽配管だが使用せず、新たに露出で配管（約4ｍ）。壁貫通 70φ と外部化粧ダクトも必要。
      連絡線・ドレン管も新しくする。撤去品処分費も必要。
@@ -67,9 +67,9 @@ K_AMT = TOTAL - SUB - W_AMT
 rows.append({"name": "法定福利費", "welfare": 16.5, "adj": W_AMT - w_raw})
 rows.append({"name": "諸経費", "rate": 12.0, "adj": K_AMT - k_raw})
 
-data = {"header": {"name": "ハウジングエアコン取替工事", "client": "", "honorific": "御中",
+data = {"header": {"name": "ハウジングエアコン取替工事", "client": "株式会社廣瀬工務店", "honorific": "御中",   # R8.11.30 Kの指示
                    "date": "2026-11-30", "staff": "河口", "no": ""},
-        "place": "", "validity": "発行日より1ヶ月", "remarks": "",
+        "place": "岐阜市菅生", "validity": "発行日より1ヶ月", "remarks": "",
         "notes": ["既設の隠蔽配管は使用せず、新たに露出配管（外部化粧ダクト）とします",
                   "電源は既設を利用します"],
         "taxMode": "ex", "taxRate": 10, "rows": rows}
