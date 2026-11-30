@@ -731,7 +731,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VER="3.27.3";
+  var APP_VER="3.27.4";
   var seq = 1;
   function uid(){ return "r" + (seq++); }
   function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
@@ -4402,7 +4402,11 @@
     var PSCALE=1.077;   // Excel→PDF実測：文字・図は縮小率より約7.7%大きく描かれる
     // ---- 罫線（結合範囲の内側の線はExcel同様に描かない。隣接セルで線種が異なる辺は太い方を採用）----
     // 線の太さはExcel→PDF実測：細線0.96pt（8/600インチ）・極細線0.12pt（1/600インチ）。縮小率によらず一定
-    function lw(st){ return st==="hair"?0.12:(st==="medium"?1.92:(st==="thick"?2.88:0.96)); }
+    // v3.27.4：極細線は 0.3pt に。0.12pt（600dpiでちょうど1ドット）だと、印刷時に少しでも縮小されたり（用紙に合わせる等）
+    //   300dpiで描かれたりすると1ドットより細くなり、画素の中心にかからない位置の線（数量｜単位など）が消えていた。
+    //   0.3pt なら 300dpi・0.8倍でも1ドット以上あるので、どのプリンターでも消えない（画面ではまだ細く見える）。
+    var HAIR=0.3;
+    function lw(st){ return st==="hair"?HAIR:(st==="medium"?1.92:(st==="thick"?2.88:0.96)); }
     var BW={hair:1, dotted:1, thin:2, medium:3, thick:4};
     function heavier(s1,s2){ if(!s1) return s2; if(!s2) return s1; return (BW[s2]||2)>(BW[s1]||2)?s2:s1; }
     // まず各辺の線種を決め（Hs[e][c]：行eの上端・列cの区間、Vs[ev][r]：列evの左端・行rの区間）、
