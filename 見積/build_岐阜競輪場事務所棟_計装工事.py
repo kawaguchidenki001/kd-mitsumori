@@ -25,9 +25,11 @@ def sig(v):
     return int(math.floor(v / step + 0.5)) * step
 
 rows = []
+MULT = 1.3                                             # R8.12.1 Kの指示：単価を1.3倍（労務費も同じ比で）
 def it(name, spec, qty, unit, price, labor, note=""):
     """price：複合単価、labor：その単価のうち労務費（DB の labor_cost。法定福利費の計算に使う）"""
-    rows.append({"name": name, "spec": spec, "qty": qty, "unit": unit, "price": int(price), "note": note, "pl": int(labor)})
+    price = sig(price * MULT) if price else 0
+    rows.append({"name": name, "spec": spec, "qty": qty, "unit": unit, "price": int(price), "note": note, "pl": jsround(labor * MULT)})
     return qty * int(price)
 
 s = 0
@@ -40,8 +42,9 @@ s += it("プルボックス", "SS 200×200×100　WP-SUS", 2, "個", 21_100, 7_0
 s += it("コーナーボックス", "A形", 1, "個", 5_460, 2_820, "単価: DB 線ぴ用ボックス 直角2方出 30 で代用")
 s += it("スイッチボックス", "A形　2個用", 1, "個", 5_380, 2_820, "DB 線ぴ用スイッチボックス 2個用 浅形")
 s += it("防火区画貫通処理", "金属管用 19φ　1か所", 1, "式", 1_130, 620, "機別紙 P9。DB 防火区画貫通処理 金属管用 19")
-s += it("はつり補修費", "ダイヤモンドカッター 50mm×100～150mm　1か所", 1, "式", 10_200, 6_912,
-        "機別紙 P10。DB 機械はつり（ダイヤモンドカッター）口径50mm 厚さ120〜150mm")
+# R8.12.1 Kの指示：はつりは別途（当初は DB 機械はつり 口径50mm 10,200）
+s += it("はつり補修費", "ダイヤモンドカッター 50mm（別途）", 1, "式", 0, 0, "Kの指示：別途")
+rows[-1]["zero"] = True
 # ── 追加（内訳に無いもの）
 NIN = 28_200 * 1.4                                     # 39,480
 s += it("集中リモコン取付", "SRS-1（機器付属品）　結線共", 1, "台", 6_000, 4_000, "★機器表 SRS-1 ON/OFFコントローラー 16グループ（支給品の取付・結線）")
@@ -50,21 +53,25 @@ SHI = sig(NIN * 0.5)
 s += it("試運転調整費", "集中リモコン設定・動作確認", 1, "式", SHI, jsround(SHI * 2 / 3), "★0.5人工（39,480/人工）")
 others = s
 SUB = int(others * 1.03) // 10_000 * 10_000            # Kの標準：雑材以外×1.03 を1万円単位に切り捨て
+if SUB - others < others * 0.01:                       # 雑材がほとんど0（1%未満）になるときは 1,000円単位に
+    SUB = int(others * 1.03) // 1_000 * 1_000
 ZAI = SUB - others
-rows.append({"name": "雑材消耗品", "spec": "", "qty": 1, "unit": "式", "price": ZAI, "note": "小計を1万円単位にする端数調整（Kの標準）", "pl": 0})
+rows.append({"name": "雑材消耗品", "spec": "", "qty": 1, "unit": "式", "price": ZAI, "note": "小計の端数調整（Kの標準：雑材以外×1.03 を切り捨て）", "pl": 0})
 s += ZAI
 assert s == SUB
 
 labor = sum(r["qty"] * r["pl"] for r in rows)
 w_raw = jsround(labor * 16.5 / 100); W_AMT = w_raw // 100 * 100
 k_raw = jsround(SUB * 12 / 100)
-TOTAL = (SUB + W_AMT + k_raw) // 1000 * 1000
+K_PREV = 26_900                                        # R8.11.28 の諸経費
+# R8.12.1 Kの指示：諸経費は1.5倍（R8.11.28 の 26,900×1.5）。計は1,000円単位に切り捨て
+TOTAL = (SUB + W_AMT + jsround(K_PREV * 1.5)) // 1000 * 1000
 K_AMT = TOTAL - SUB - W_AMT
 rows.append({"name": "法定福利費", "welfare": 16.5, "adj": W_AMT - w_raw})
 rows.append({"name": "諸経費", "rate": 12.0, "adj": K_AMT - k_raw})
 
 data = {"header": {"name": "岐阜競輪場事務所棟建築機械設備工事のうち 計装工事",
-                   "client": "", "honorific": "御中", "date": "2026-11-28", "staff": "河口", "no": ""},
+                   "client": "", "honorific": "御中", "date": "2026-12-01", "staff": "河口", "no": ""},
         "place": "岐阜競輪場 事務所棟", "validity": "発行日より1ヶ月", "remarks": "",
         "notes": ["集中リモコンは空調機の付属品（支給品）です",
                   "集中リモコンの電源（1φ100V）は電気工事（別途）です"],
