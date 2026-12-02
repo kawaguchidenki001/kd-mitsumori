@@ -1,0 +1,55 @@
+{
+ "header": {
+  "name": "防犯カメラ設置工事",
+  "client": "",
+  "honorific": "御中",
+  "date": "2026-12-02",
+  "staff": "河口",
+  "no": ""
+ },
+ "place": "",
+ "validity": "発行日より1ヶ月",
+ "remarks": "",
+ "notes": [],
+ "taxMode": "ex",
+ "taxRate": 10,
+ "rows": [
+  {
+   "name": "防犯カメラ",
+   "spec": "TP-Link Tapo C710（設定含む）",
+   "qty": 1,
+   "unit": "台",
+   "price": 34900,
+   "note": "★本体 15,200（Web価格 税込13,400÷1.1÷0.8）＋取付・設定 19,700（0.5人工）"
+  },
+  {
+   "name": "電源配線",
+   "spec": "",
+   "qty": 1,
+   "unit": "ケ所",
+   "price": 14500,
+   "note": "★Kの実績単価 コンセント配線 専用・防水 14,500／ケ所"
+  },
+  {
+   "name": "SDカード",
+   "spec": "64GB",
+   "qty": 1,
+   "unit": "枚",
+   "price": 2000,
+   "note": "★microSDXC 64GB の相場"
+  },
+  {
+   "name": "雑材消耗品",
+   "spec": "",
+   "qty": 1,
+   "unit": "式",
+   "price": 600,
+   "note": "小計の端数調整（Kの標準：雑材以外×1.03 を切り捨て）"
+  },
+  {
+   "name": "諸経費",
+   "rate": 12.0,
+   "adj": -240
+  }
+ ]
+}
