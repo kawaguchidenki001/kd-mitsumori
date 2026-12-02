@@ -731,7 +731,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VER="3.27.4";
+  var APP_VER="3.27.5";
   var seq = 1;
   function uid(){ return "r" + (seq++); }
   function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
@@ -786,6 +786,12 @@
   function newDocId(){ return "e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
   // 見積合計（一覧に保存する金額）。画面の合計と一致させるため集計行は率計算で扱う。
   // ※他状態(st)にも使うため、グローバルstateに依存しない自己完結版。
+  // 消費税の1円未満の端数：既定は四捨五入。見積ごとに doc.taxRound==="floor" なら切り捨て（v3.27.5）
+  function taxAmt(pre, rate, st){
+    var v=(parseFloat(pre)||0)*(parseFloat(rate)||0)/100;
+    var tr=(((st||state)||{}).doc||{}).taxRound;
+    return (tr==="floor") ? Math.floor(v+1e-9) : Math.round(v);
+  }
   function docTotal(st){
     st=st||{}; var rows=st.rows||[];
     function isRateR(r){ return r && r.type==="item" && parseFloat(r.rate)>0; }
@@ -804,7 +810,7 @@
     });
     var pre=net-(parseFloat(st.discount)||0);
     if(st.taxMode==="ex") return pre;
-    return pre + Math.round(pre*(parseFloat(st.taxRate)||0)/100);
+    return pre + taxAmt(pre, st.taxRate, st);
   }
   // 設定（自社情報・税率・粗利・日付表記）は端末に保持し、白紙起動でも引き継ぐ
   function loadSettings(){ try{ var s=localStorage.getItem("ke_settings"); return s?JSON.parse(s):null; }catch(e){ return null; } }
@@ -1382,7 +1388,7 @@
     });
     var disc=parseFloat(state.discount)||0;
     var pre=net-disc;
-    var tax=Math.round(pre*(parseFloat(state.taxRate)||0)/100);
+    var tax=taxAmt(pre, state.taxRate);
     var total=pre+tax;
     var profit=net-cost;
     var pr=net?profit/net*100:0;
@@ -1497,7 +1503,7 @@
         var adj=preT-pre0;
         if(amount(tRow)+adj<0){ setMsg("諸経費がマイナスになるため丸められません（単位を小さくしてください）"); alert("この丸め幅では諸経費がマイナスになってしまいます。\n丸め単位を小さくするか、「値引で」をお使いください。"); return; }
         tRow.adj=adj; applyComputed(); recalc(); autosave();
-        var taxA=Math.round(preT*rate/100);
+        var taxA=taxAmt(preT, rate);
         setMsg("税抜を"+yen(preT)+"に調整しました（諸経費で端数調整 "+(adj>=0?"+":"")+yen(adj)+"／税込 "+yen(preT+taxA)+"）");
         return;
       }
@@ -1506,18 +1512,18 @@
     var net=0; state.rows.forEach(function(r){ if(r.type==="item") net+=amount(r); });
     if(net<=0){ setMsg("明細がないため端数調整できません"); return; }
     var pre0d=net-(parseFloat(state.discount)||0);
-    var cur=pre0d+Math.round(pre0d*rate/100);
+    var cur=pre0d+taxAmt(pre0d, rate);
     var target = (mode==="floor") ? Math.floor(cur/unit)*unit : Math.round(cur/unit)*unit;
     if(target<0) target=0;
     // pre + round(pre*rate/100) が target に最も近づく pre を探索
     var pre=Math.round(target/(1+rate/100)), g=0;
-    while(pre>0 && pre+Math.round(pre*rate/100) > target && g++<100000) pre--;
-    g=0; while(pre+Math.round(pre*rate/100) < target && g++<100000) pre++;
+    while(pre>0 && pre+taxAmt(pre, rate) > target && g++<100000) pre--;
+    g=0; while(pre+taxAmt(pre, rate) < target && g++<100000) pre++;
     var disc=net-pre;
     if(disc<0) disc=0;
     state.discount=disc; $("#i_disc").value=disc;
     recalc(); autosave();
-    var achieved=(net-disc)+Math.round((net-disc)*rate/100);
+    var achieved=(net-disc)+taxAmt(net-disc, rate);
     setMsg("税込を"+yen(achieved)+"に調整しました（値引・端数調整 "+yen(disc)+"）");
   }
   $("#b_round_floor").addEventListener("click", function(){ adjustTotal("floor"); });
@@ -2744,7 +2750,7 @@
     state.companyId=p.id;
     try{ localStorage.setItem("ke_company_active", p.id); }catch(e){}
     state.doc={place:$("#c_place").value,validity:$("#c_validity").value,payment:$("#c_payment").value,remarks:$("#c_remarks").value,
-               notes:$("#c_notes").value, addrKind:(state.doc&&state.doc.addrKind)||"", labelKind:(($("#c_labelkind")||{}).value)||""};
+               notes:$("#c_notes").value, addrKind:(state.doc&&state.doc.addrKind)||"", labelKind:(($("#c_labelkind")||{}).value)||"", taxRound:(state.doc&&state.doc.taxRound)||""};
     saveSettings(); flushMasters(); autosave(); closeCompany(); render();
     setMsg("自社情報を保存しました：「"+companyLabel(p)+"」をこの見積で使用します（クラウドへ送信中…）");
   }
@@ -3277,6 +3283,7 @@
   //        taxMode:"in"（税込）|"out"（税抜＋消費税行）|"ex"（税抜のみ・消費税を出さない）, taxRate, discount, priceMode:"comp"|"ml",
   //        addrKind:""（民間用）|"public"（公共用・官公庁向けの住所で印刷）,
   //        labelKind:""（工事名・工事場所）|"repair"（修繕名・修繕場所で印刷）,
+  //        taxRound:""（消費税の1円未満を四捨五入）|"floor"（切り捨て）,
   //        rows:[ {type:"cat",name}, {name,spec,qty,unit,price,cost,pl,note},
   //               {…,ref:true} =内訳表示行（数量・単価は出すが金額欄は空欄。合計に入れない）,
   //               {name,rate:数値} =率計上（純工事費×%）, {name,welfare:数値} =労務費×%, {name,expense:数値},
@@ -3322,7 +3329,8 @@
     if(d.validity!=null) state.doc.validity=String(d.validity);
     if(d.payment!=null) state.doc.payment=String(d.payment);
     if(d.addrKind!=null) state.doc.addrKind=(String(d.addrKind)==="public")?"public":"";
-    if(d.labelKind!=null) state.doc.labelKind=(String(d.labelKind)==="repair")?"repair":"";   // 見出し：工事名・工事場所／修繕名・修繕場所
+    if(d.labelKind!=null) state.doc.labelKind=(String(d.labelKind)==="repair")?"repair":"";
+    if(d.taxRound!=null) state.doc.taxRound=(String(d.taxRound)==="floor")?"floor":"";   // 消費税の端数：""＝四捨五入／"floor"＝切り捨て   // 見出し：工事名・工事場所／修繕名・修繕場所
     if(d.taxMode==="in"||d.taxMode==="out"||d.taxMode==="ex") state.taxMode=d.taxMode;
     if(d.priceMode==="comp"||d.priceMode==="ml") state.priceMode=d.priceMode;
     if(d.taxRate!=null&&isFinite(parseFloat(d.taxRate))) state.taxRate=parseFloat(d.taxRate);
@@ -3596,7 +3604,7 @@
     var pre=net-disc;
     // 諸経費等がある場合は消費税の前に税抜の「計」を入れる（小計と同額になる場合は省略）
     if(state.taxMode!=="ex" && (summaryRows().length>0 || disc)) f.push({name:"計（税抜）", amt:pre, sub:true, calc:{t:"pre"}});
-    if(state.taxMode!=="ex"){ var tax=Math.round(pre*(parseFloat(state.taxRate)||0)/100); f.push({name:"消費税（"+esc(state.taxRate)+"%）", amt:tax, calc:{t:"tax", rate:(parseFloat(state.taxRate)||0)}}); }
+    if(state.taxMode!=="ex"){ var tax=taxAmt(pre, state.taxRate); f.push({name:"消費税（"+esc(state.taxRate)+"%）", amt:tax, calc:{t:"tax", rate:(parseFloat(state.taxRate)||0)}}); }
     var nts=docNotes();
     if(nts.length){ f.push({blank:true}); f.push({blank:true}); nts.forEach(function(t){ f.push({note:t}); }); }
     return f;
@@ -3686,7 +3694,7 @@
       else if(c.t==="tax"){
         taxRow=x;
         var b=preRow||subRow;
-        if(b) _setK(wb, x, "ROUND("+_kref(b, x._sh)+"*"+(c.rate||0)+"%,0)", x.amt);
+        if(b) _setK(wb, x, ((((state.doc||{}).taxRound)==="floor")?"ROUNDDOWN(":"ROUND(")+_kref(b, x._sh)+"*"+(c.rate||0)+"%,0)", x.amt);
       }
       if(c.t!=="labor") prevRow=x;
       else prevRow=x;
@@ -4663,7 +4671,7 @@
     });
     var disc=parseFloat(state.discount)||0;
     if(disc){ used++; rows+='<tr><td class="c-nm">値引・端数調整</td><td class="c-num"></td><td class="c-ctr"></td><td class="c-num"></td><td class="c-num">-'+jp(disc)+'</td></tr>'; }
-    var pre=net-disc, tax=Math.round(pre*(parseFloat(state.taxRate)||0)/100), total=pre+tax;
+    var pre=net-disc, tax=taxAmt(pre, state.taxRate), total=pre+tax;
     var ex=(state.taxMode==="ex"), grandVal=ex?pre:total, taxNote=ex?"（税抜）":"（税込）";
     // 諸経費等がある場合は消費税の前に税抜の「計」を表示
     if(!ex && (summaryRows().length>0 || disc)){ used++; rows+='<tr class="sum"><td class="c-nm" style="text-align:center">計（税抜）</td><td class="c-num"></td><td class="c-ctr"></td><td class="c-num"></td><td class="c-num">'+jp(pre)+'</td></tr>'; }

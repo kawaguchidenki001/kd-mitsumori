@@ -41,11 +41,18 @@ assert s == SUB
 # 法定福利費なし（Kの指示）。R8.12.2 Kの指示：諸経費も無し（当初は 12%）
 k_raw = 0
 TOTAL = SUB
+# R8.12.2 Kの指示：税込 50,000 になるように → 税抜 45,455＋消費税 4,545（1円未満切り捨て）。差額は出精値引きで
+TARGET_IN = 50_000
+PRE = -(-TARGET_IN * 100 // 110)                       # 税抜 45,455（切り上げ）。45,455×10%＝4,545.5 → 切り捨て 4,545
+assert PRE + (PRE * 10 // 100) == TARGET_IN
+NEBIKI = TOTAL - PRE
+rows.append({"name": "出精値引き", "spec": "", "qty": 1, "unit": "式", "price": -NEBIKI, "note": f"税込{TARGET_IN:,}にする値引き（Kの指示）"})
+TOTAL = PRE
 
 data = {"header": {"name": "野倉様邸防犯カメラ取付工事", "client": "野倉", "honorific": "様",   # R8.12.2 Kの指示
                    "date": "2026-12-02", "staff": "河口", "no": ""},
         "place": "", "validity": "発行日より1ヶ月", "remarks": "", "notes": [],
-        "taxMode": "ex", "taxRate": 10, "rows": rows}
+        "taxMode": "in", "taxRound": "floor", "taxRate": 10, "rows": rows}   # 税込表示・消費税は1円未満切り捨て（R8.12.2）
 root = "/home/user/kd-mitsumori"
 fname = "防犯カメラ設置_TapoC710"; qname = "tapo-c710"
 json.dump(data, open(f"{root}/見積/見積_{fname}.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
@@ -55,4 +62,4 @@ url = "https://kd-mitsumori.pages.dev/#import=" + base64.urlsafe_b64encode(paylo
 open(f"{root}/見積/取込リンク_{fname}.txt", "w").write(url + f"\nhttps://kd-mitsumori.pages.dev/#q={qname}\n")
 for r in rows:
     if "qty" in r: print(f"  {(r['name']+' '+r['spec'])[:34]:36}{r['qty']:>2}{r['unit']}{r['price']:>8,}{r['qty']*r['price']:>8,}  {r['note']}")
-print(f"小計 {SUB:,}／諸経費 {TOTAL - SUB:,}（12%={k_raw:,}）／計（税抜）{TOTAL:,}")
+print(f"小計 {SUB:,}／出精値引き -{NEBIKI:,}／計（税抜）{TOTAL:,}／消費税 {TOTAL*10//100:,}／税込 {TOTAL + TOTAL*10//100:,}")

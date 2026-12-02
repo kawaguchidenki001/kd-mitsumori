@@ -11,7 +11,8 @@
  "validity": "発行日より1ヶ月",
  "remarks": "",
  "notes": [],
- "taxMode": "ex",
+ "taxMode": "in",
+ "taxRound": "floor",
  "taxRate": 10,
  "rows": [
   {
@@ -45,6 +46,14 @@
    "unit": "式",
    "price": 600,
    "note": "小計の端数調整（Kの標準：雑材以外×1.03 を切り捨て）"
+  },
+  {
+   "name": "出精値引き",
+   "spec": "",
+   "qty": 1,
+   "unit": "式",
+   "price": -7545,
+   "note": "税込50,000にする値引き（Kの指示）"
   }
  ]
 }
