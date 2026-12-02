@@ -26,7 +26,8 @@ def it(name, spec, qty, unit, price, note=""):
 CAM = sig(13_400 / 1.1 / 0.8)                          # 15,200
 SET = sig(NIN * 0.5)                                   # 19,700
 s = 0
-s += it("防犯カメラ", "TP-Link Tapo C710（設定含む）", 1, "台", sig(CAM + SET), f"★本体 {CAM:,}（Web価格 税込13,400÷1.1÷0.8）＋取付・設定 {SET:,}（0.5人工）")
+s += it("防犯カメラ取付", "TP-Link Tapo C710（設定含む）", 1, "台",   # 品名 R8.12.2 Kの指示（当初「防犯カメラ」）
+         sig(CAM + SET), f"★本体 {CAM:,}（Web価格 税込13,400÷1.1÷0.8）＋取付・設定 {SET:,}（0.5人工）")
 s += it("電源配線", "", 1, "ケ所", 14_500, "★Kの実績単価 コンセント配線 専用・防水 14,500／ケ所")
 # R8.12.2 Kの指示：microSD 128GB に（当初は SDカード 64GB 2,000）
 s += it("microSDカード", "128GB", 1, "枚", 3_000, "★microSDXC 128GB の相場")
@@ -37,9 +38,9 @@ if SUB - others < others * 0.01:                       # 雑材がマイナス�
 ZAI = SUB - others
 s += it("雑材消耗品", "", 1, "式", ZAI, "小計の端数調整（Kの標準：雑材以外×1.03 を切り捨て）")
 assert s == SUB
-k_raw = jsround(SUB * 12 / 100)
-TOTAL = (SUB + k_raw) // 1000 * 1000
-rows.append({"name": "諸経費", "rate": 12.0, "adj": (TOTAL - SUB) - k_raw})   # 法定福利費なし（Kの指示）
+# 法定福利費なし（Kの指示）。R8.12.2 Kの指示：諸経費も無し（当初は 12%）
+k_raw = 0
+TOTAL = SUB
 
 data = {"header": {"name": "野倉様邸防犯カメラ取付工事", "client": "野倉", "honorific": "様",   # R8.12.2 Kの指示
                    "date": "2026-12-02", "staff": "河口", "no": ""},
