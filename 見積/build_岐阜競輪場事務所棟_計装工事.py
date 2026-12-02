@@ -31,6 +31,10 @@ def it(name, spec, qty, unit, price, labor, note=""):
     price = sig(price * MULT) if price else 0
     rows.append({"name": name, "spec": spec, "qty": qty, "unit": unit, "price": int(price), "note": note, "pl": jsround(labor * MULT)})
     return qty * int(price)
+def fixed(name, spec, qty, unit, price, lab_ratio, note=""):
+    """Kの指示で金額を決めた行（×1.3 しない）。労務費は単価×lab_ratio"""
+    rows.append({"name": name, "spec": spec, "qty": qty, "unit": unit, "price": int(price), "note": note, "pl": jsround(price * lab_ratio)})
+    return qty * int(price)
 
 s = 0
 # ── 内訳のとおり
@@ -41,16 +45,20 @@ s += it("1種金属線ぴ", "A形", 2, "ｍ", 3_680, 1_974, "DB 1種金属線ぴ
 s += it("プルボックス", "SS 200×200×100　WP-SUS", 2, "個", 21_100, 7_050, "DB SS200×200×100 WP-SUS")
 s += it("コーナーボックス", "A形", 1, "個", 5_460, 2_820, "単価: DB 線ぴ用ボックス 直角2方出 30 で代用")
 s += it("スイッチボックス", "A形　2個用", 1, "個", 5_380, 2_820, "DB 線ぴ用スイッチボックス 2個用 浅形")
-s += it("防火区画貫通処理", "金属管用 19φ　1か所", 1, "式", 1_130, 620, "機別紙 P9。DB 防火区画貫通処理 金属管用 19")
+# R8.12.2 Kの指示：防火区画貫通処理は 15,000（その前は DB 1,130×1.3＝1,470）
+s += fixed("防火区画貫通処理", "金属管用 19φ　1か所", 1, "式", 15_000, 620 / 1_130, "Kの指示 15,000（機別紙 P9）")
 # R8.12.1 Kの指示：はつりは別途（当初は DB 機械はつり 口径50mm 10,200）
 s += it("はつり補修費", "ダイヤモンドカッター 50mm（別途）", 1, "式", 0, 0, "Kの指示：別途")
 rows[-1]["zero"] = True
 # ── 追加（内訳に無いもの）
 NIN = 28_200 * 1.4                                     # 39,480
-s += it("集中リモコン取付", "SRS-1（機器付属品）　結線共", 1, "台", 6_000, 4_000, "★機器表 SRS-1 ON/OFFコントローラー 16グループ（支給品の取付・結線）")
-s += it("支持材", "屋根上・開放廊下屋根下", 1, "式", 8_000, 4_000, "★概算（屋外露出の厚鋼電線管）")
-SHI = sig(NIN * 0.5)
-s += it("試運転調整費", "集中リモコン設定・動作確認", 1, "式", SHI, jsround(SHI * 2 / 3), "★0.5人工（39,480/人工）")
+# R8.12.2 Kの指示：集中リモコン取付は 25,000（その前は 6,000×1.3＝7,800）
+s += fixed("集中リモコン取付", "SRS-1（機器付属品）　結線共", 1, "台", 25_000, 2 / 3, "Kの指示 25,000（機器表 SRS-1 支給品の取付・結線）")
+# R8.12.2 Kの指示：配管支持は1.5倍（R8.12.1 の 8,000×1.3＝10,400 ×1.5）
+s += fixed("支持材", "屋根上・開放廊下屋根下", 1, "式", sig(sig(8_000 * MULT) * 1.5), 0.5, "R8.12.1 の 10,400×1.5（Kの指示）")
+# R8.12.2 Kの指示：試運転調整は別途（その前は 0.5人工 19,700×1.3＝25,600）
+s += fixed("試運転調整費", "集中リモコン設定・動作確認（別途）", 1, "式", 0, 0, "Kの指示：別途")
+rows[-1]["zero"] = True
 others = s
 SUB = int(others * 1.03) // 10_000 * 10_000            # Kの標準：雑材以外×1.03 を1万円単位に切り捨て
 if SUB - others < others * 0.01:                       # 雑材がほとんど0（1%未満）になるときは 1,000円単位に
@@ -62,16 +70,16 @@ assert s == SUB
 
 labor = sum(r["qty"] * r["pl"] for r in rows)
 w_raw = jsround(labor * 16.5 / 100); W_AMT = w_raw // 100 * 100
-k_raw = jsround(SUB * 12 / 100)
-K_PREV = 26_900                                        # R8.11.28 の諸経費
-# R8.12.1 Kの指示：諸経費は1.5倍（R8.11.28 の 26,900×1.5）。計は1,000円単位に切り捨て
-TOTAL = (SUB + W_AMT + jsround(K_PREV * 1.5)) // 1000 * 1000
+# R8.12.2 Kの指示：諸経費は2割（小計×20%）。計は1,000円単位に切り捨て（その前は R8.11.28 の 26,900×1.5）
+K_RATE = 20.0
+k_raw = jsround(SUB * K_RATE / 100)
+TOTAL = (SUB + W_AMT + k_raw) // 1000 * 1000
 K_AMT = TOTAL - SUB - W_AMT
 rows.append({"name": "法定福利費", "welfare": 16.5, "adj": W_AMT - w_raw})
-rows.append({"name": "諸経費", "rate": 12.0, "adj": K_AMT - k_raw})
+rows.append({"name": "諸経費", "rate": K_RATE, "adj": K_AMT - k_raw})
 
 data = {"header": {"name": "岐阜競輪場事務所棟建築機械設備工事のうち 計装工事",
-                   "client": "", "honorific": "御中", "date": "2026-12-01", "staff": "河口", "no": ""},
+                   "client": "戸島工業株式会社", "honorific": "御中", "date": "2026-12-02", "staff": "河口", "no": ""},   # 宛名 R8.12.2 Kの指示
         "place": "岐阜競輪場 事務所棟", "validity": "発行日より1ヶ月", "remarks": "",
         "notes": ["集中リモコンは空調機の付属品（支給品）です",
                   "集中リモコンの電源（1φ100V）は電気工事（別途）です"],
@@ -85,4 +93,4 @@ url = "https://kd-mitsumori.pages.dev/#import=" + base64.urlsafe_b64encode(paylo
 open(f"{root}/見積/取込リンク_{fname}.txt", "w").write(url + f"\nhttps://kd-mitsumori.pages.dev/#q={qname}\n")
 for r in rows:
     if "qty" in r: print(f"  {(r['name']+' '+r['spec'])[:38]:40}{r['qty']:>3}{r['unit']}{r['price']:>8,}{r['qty']*r['price']:>9,}  pl{r['pl']:>6}  {r['note']}")
-print(f"小計 {SUB:,}／法定福利費 {W_AMT:,}（労務費 {labor:,}×16.5%={w_raw:,}）／諸経費 {K_AMT:,}（12%={k_raw:,}）／計（税抜）{TOTAL:,}")
+print(f"小計 {SUB:,}／法定福利費 {W_AMT:,}（労務費 {labor:,}×16.5%={w_raw:,}）／諸経費 {K_AMT:,}（20%={k_raw:,}）／計（税抜）{TOTAL:,}")
