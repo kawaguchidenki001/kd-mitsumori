@@ -1,8 +1,8 @@
 {
  "header": {
-  "name": "防犯カメラ設置工事",
-  "client": "",
-  "honorific": "御中",
+  "name": "野倉様邸防犯カメラ取付工事",
+  "client": "野倉",
+  "honorific": "様",
   "date": "2026-12-02",
   "staff": "河口",
   "no": ""
@@ -31,12 +31,12 @@
    "note": "★Kの実績単価 コンセント配線 専用・防水 14,500／ケ所"
   },
   {
-   "name": "SDカード",
-   "spec": "64GB",
+   "name": "microSDカード",
+   "spec": "128GB",
    "qty": 1,
    "unit": "枚",
-   "price": 2000,
-   "note": "★microSDXC 64GB の相場"
+   "price": 3000,
+   "note": "★microSDXC 128GB の相場"
   },
   {
    "name": "雑材消耗品",
@@ -49,7 +49,7 @@
   {
    "name": "諸経費",
    "rate": 12.0,
-   "adj": -240
+   "adj": -360
   }
  ]
 }

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""防犯カメラ設置工事（TP-Link Tapo C710）R8.12.2　宛名・場所は未定（空欄）
+"""野倉様邸防犯カメラ取付工事（TP-Link Tapo C710）野倉様　R8.12.2
    Kの指示：TP-Link Tapo C710（設定含む）1台／電源配線 1カ所／SDカード 64GB 1枚／法定福利費なし。
    Tapo C710：センサーライト付き屋外パンチルトセキュリティカメラ（2K 300万画素・IP65）。
    単価（★は概算）：
@@ -28,7 +28,8 @@ SET = sig(NIN * 0.5)                                   # 19,700
 s = 0
 s += it("防犯カメラ", "TP-Link Tapo C710（設定含む）", 1, "台", sig(CAM + SET), f"★本体 {CAM:,}（Web価格 税込13,400÷1.1÷0.8）＋取付・設定 {SET:,}（0.5人工）")
 s += it("電源配線", "", 1, "ケ所", 14_500, "★Kの実績単価 コンセント配線 専用・防水 14,500／ケ所")
-s += it("SDカード", "64GB", 1, "枚", 2_000, "★microSDXC 64GB の相場")
+# R8.12.2 Kの指示：microSD 128GB に（当初は SDカード 64GB 2,000）
+s += it("microSDカード", "128GB", 1, "枚", 3_000, "★microSDXC 128GB の相場")
 others = s
 SUB = int(others * 1.03) // 10_000 * 10_000            # Kの標準：雑材以外×1.03 を1万円単位に切り捨て
 if SUB - others < others * 0.01:                       # 雑材がマイナスか1%未満になるときは 1,000円単位に
@@ -40,7 +41,7 @@ k_raw = jsround(SUB * 12 / 100)
 TOTAL = (SUB + k_raw) // 1000 * 1000
 rows.append({"name": "諸経費", "rate": 12.0, "adj": (TOTAL - SUB) - k_raw})   # 法定福利費なし（Kの指示）
 
-data = {"header": {"name": "防犯カメラ設置工事", "client": "", "honorific": "御中",
+data = {"header": {"name": "野倉様邸防犯カメラ取付工事", "client": "野倉", "honorific": "様",   # R8.12.2 Kの指示
                    "date": "2026-12-02", "staff": "河口", "no": ""},
         "place": "", "validity": "発行日より1ヶ月", "remarks": "", "notes": [],
         "taxMode": "ex", "taxRate": 10, "rows": rows}
