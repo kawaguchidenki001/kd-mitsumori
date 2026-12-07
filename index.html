@@ -731,7 +731,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VER="3.27.6";
+  var APP_VER="3.27.7";
   var seq = 1;
   function uid(){ return "r" + (seq++); }
   function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
@@ -3984,10 +3984,11 @@
             var _tot=Math.round(docTotal(state));
             s1.getCell("E10").value={formula:(kind==="inv"?"K48":"K47"), result:_tot};
             // 金額欄のフォントは桁数に応じて自動調整（1000万円台などで####表示になるのを防ぐ）
-            // 基準：18ptで「¥15,447,373-」（12文字）が枠に収まる実績 → size×文字数≦216
+            // 枠（E10:F10）は約212px。半角1字≒size×0.67px として 190px（余白込み）に収まる大きさにする
+            //   （v3.27.7：以前は size×文字数≦216 と控えめに見ていたため、100万円台で19ptまで縮んでいた → 22pt）
             var _n=("¥"+_tot.toLocaleString("ja-JP")+"-").length;
             var _maxPt=(kind==="inv")?18:22;
-            var _pt=Math.max(12, Math.min(_maxPt, Math.floor(216/_n)));
+            var _pt=Math.max(12, Math.min(_maxPt, Math.floor(190/(_n*0.67))));
             var _e10=s1.getCell("E10"), _ef={}, _eof=_e10.font||{}; for(var _ek in _eof){ _ef[_ek]=_eof[_ek]; } _ef.size=_pt; _e10.font=_ef;
           }catch(_){ }
           // 記入漏れの黄色ハイライト（条件付き書式）。Excelで値を入れると自動で色が消える。
