@@ -92,7 +92,7 @@ K_AMT = TOTAL - SUB - W_AMT
 rows.append({"name": "法定福利費", "welfare": 16.5, "adj": W_AMT - w_raw})
 rows.append({"name": "諸経費", "rate": K_RATE, "adj": K_AMT - k_raw})
 
-data = {"header": {"name": "南濃大橋　道路照明灯具取替工事", "client": "岐阜土木事務所長", "honorific": "様",   # 宛名 R8.12.4 Kの指示
+data = {"header": {"name": "南濃大橋　道路照明灯具取替工事", "client": "岐阜土木事務所長　広瀬　隆男", "honorific": "様",   # 宛名 R8.12.4 Kの指示
                    "date": "2026-12-08", "staff": "河口", "no": "261205"},   # No は Kのアプリの採番（R8.12.4 の見積）
         "place": "羽島市桑原町大須地内（南濃大橋）", "validity": "発行日より1ヶ月", "remarks": "",
         "notes": [],   # R8.12.7 Kの指示：※（変換アダプタ・交通規制・PCB）は削除
