@@ -50,12 +50,13 @@ s += it("タイマー取付", "WTC5332W　看板用", 1, "台", 16_500, "Kの指
 SUB = s
 k_raw = jsround(SUB * 10 / 100)
 TOTAL = (SUB + k_raw) // 1000 * 1000                   # 諸経費 約10%、計は1,000円単位に切り捨て（No.261030 と同じ形）
-rows.append({"type": "cat", "name": "経　費"})                # No.261030 と同じ見出し
+rows.append({"type": "cat", "name": "　"})                   # R8.12.7 1枚に：名前が全角空白の分類（見出し・計を出さない）の下に諸経費
 rows.append({"name": "諸経費", "rate": 10.0, "adj": (TOTAL - SUB) - k_raw})
 
 data = {"header": {"name": "新和自動車工業㈱新築工事　追加工事（その2）", "client": "株式会社廣瀬住建", "honorific": "御中",
                    "date": "2026-12-07", "staff": "河口", "no": "261206"},   # No は Kのアプリの採番（R8.12.4 の見積）
         "place": "", "validity": "発行日より1ヶ月", "remarks": "", "notes": [],
+        "onePage": True,                                # R8.12.7 Kの指示：1枚の用紙に収める（分類の見出し・計も1枚に出す）
         "taxMode": "ex", "taxRate": 10, "rows": rows}
 root = "/home/user/kd-mitsumori"
 fname = "廣瀬住建_新和自動車_追加工事その2"; qname = "shinwa-tsuika2"

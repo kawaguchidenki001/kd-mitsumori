@@ -11,6 +11,7 @@
  "validity": "発行日より1ヶ月",
  "remarks": "",
  "notes": [],
+ "onePage": true,
  "taxMode": "ex",
  "taxRate": 10,
  "rows": [
@@ -116,7 +117,7 @@
   },
   {
    "type": "cat",
-   "name": "経　費"
+   "name": "　"
   },
   {
    "name": "諸経費",
