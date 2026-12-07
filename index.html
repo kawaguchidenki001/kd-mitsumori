@@ -731,7 +731,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VER="3.27.5";
+  var APP_VER="3.27.6";
   var seq = 1;
   function uid(){ return "r" + (seq++); }
   function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
@@ -4065,15 +4065,16 @@
                 var size=(u*per>availPx)?Math.max(8, Math.floor(availPx/(u*0.67))):base;
                 var f=s1.getCell(cc).font||{}; var nf={}; for(var k in f) nf[k]=f[k]; nf.size=size; s1.getCell(cc).font=nf;
               };
-              // 宛名は上下段のうち長い方で判定（敬称はF6に分離済み）。C6:E6≈260px
+              // 宛名は上下段のうち長い方で判定（敬称はF6に分離済み）。C6:E6 の実幅は PDF 実測で約270px
+              //   （v3.27.6：258px と狭く見ていたため、「岐阜土木事務所長　広瀬　隆男」が13ptまで縮んでいた → 14pt）
               var _ln=""; [state.header&&state.header.client, state.header&&state.header.client2].forEach(function(x){ x=String(x||""); if(x.length>_ln.length) _ln=x; });
-              fitFont("C6", _ln, 16, 258);
+              fitFont("C6", _ln, 16, 270);
               fitFont("I6", ph["会社名"], 19, 278);       // I6:L6
               // 代表者・住所・TEL/FAX・備考も枠（I:L≈285px）に収まらない場合は自動縮小
               fitFont("I7", ph["代表者"], 10, 285);
               fitFont("I8", ph["住所"], 9, 285);
               fitFont("I9", ph["TEL_FAX"], 9, 285);
-              fitFont("I14", ph["備考"], 10, 285);
+              fitFont("I14", ph["備考"], 11, 285);     // v3.27.6：備考の文字はラベル「備　考」（11pt）と同じ大きさに（以前は10pt）
               // 備考はラベル「備　考」と同じ下揃えに（結合セルはstyleごと差し替える）
               (function(){
                 var c=s1.getCell("I14"), st={}; for(var k in c.style){ st[k]=c.style[k]; }
