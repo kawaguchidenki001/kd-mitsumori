@@ -87,7 +87,7 @@ labor = sum(r["qty"] * r["pl"] for r in rows if r and "pl" in r)
 w_raw = jsround(labor * 16.5 / 100); W_AMT = w_raw // 100 * 100
 K_RATE = 20.0                                          # R8.12.4 Kの指示：諸経費は2割（当初 12%）
 k_raw = jsround(SUB * K_RATE / 100)
-TOTAL = (SUB + W_AMT + k_raw) // 1000 * 1000
+TOTAL = 2_980_000                                      # R8.12.8 Kの指示：諸経費を減らして 298万円（税抜）に（その前 3,007,000）
 K_AMT = TOTAL - SUB - W_AMT
 rows.append({"name": "法定福利費", "welfare": 16.5, "adj": W_AMT - w_raw})
 rows.append({"name": "諸経費", "rate": K_RATE, "adj": K_AMT - k_raw})
