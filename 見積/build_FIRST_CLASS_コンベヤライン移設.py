@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""株式会社FIRST CLASS　コンベヤライン移設工事　R8.12.10
+"""株式会社PSI（R8.12.10版は株式会社FIRST CLASS）　コンベヤライン移設工事　R8.12.11
    Kの指示：R6.6.10 の見積（No.240617、1,450,000円）と内容は全く同じで、今の金額に単価を直す。
             ※で「トラック等の運搬に必要な車両は含みません。」を追記。
    単価の直し方（R6.6 → R8.12）：
@@ -24,33 +24,39 @@ def memo(text):
     """内容の説明行（数量・単位・単価・金額は空欄）"""
     rows.append({"name": text, "spec": "", "qty": 0, "unit": "　", "price": 0})
 
-L, M = 1.10, 1.12
+# R8.12.11 Kの指示：宛名を株式会社PSIに。内訳の金額を朱書き（26.12.11_河口電機.pdf）のとおりに直し、最後に値引きを入れる。
+#   朱書き：両面 360,000×2、片面 180,000、電気配線 250,000、エアー配管 90,000、運送作業費 380,000、運送車両費は金額なし（削除）、
+#           小計 1,620,000、諸経費 165,000、値引き −85,000、合計 1,700,000
+#   （その前 R8.12.10：R6.6.10 の単価×1.1〜1.12、計 1,600,000）
 s = 0
-s += it("解体・再組立　コンベヤライン　12m　両面", "", 2, "組", sig(280_000 * L), "R6 280,000×1.1")
+s += it("解体・再組立　コンベヤライン　12m　両面", "", 2, "組", 360_000, "朱書き 360,000（その前 308,000）")
 memo("　制御盤、インバータ×2　コンベヤ×2")
 memo("　LED照明×12　中継ボックス×14")
 memo("　コンセント×24　エアー配管×2")
-s += it("解体・再組立　コンベヤライン　12m　片面", "", 1, "組", sig(140_000 * L), "R6 140,000×1.1")
+s += it("解体・再組立　コンベヤライン　12m　片面", "", 1, "組", 180_000, "朱書き 180,000（その前 154,000）")
 memo("　制御盤、インバータ×1　コンベヤ×1")
 memo("　LED照明×6　中継ボックス×7")
 memo("　コンセント×12　エアー配管×2")
-s += it("電気配線工事", "", 1, "式", sig(180_000 * M), "R6 180,000×1.12")
-s += it("エアー配管工事", "", 1, "式", sig(75_000 * M), "R6 75,000×1.12")
-s += it("運送作業費", "", 1, "式", sig(280_000 * L), "R6 280,000×1.1")
-s += it("運送車両費", "", 1, "式", sig(80_000 * L), "R6 80,000×1.1")
+s += it("電気配線工事", "", 1, "式", 250_000, "朱書き 250,000（その前 202,000）")
+s += it("エアー配管工事", "", 1, "式", 90_000, "朱書き 90,000（その前 84,000）")
+s += it("運送作業費", "", 1, "式", 380_000, "朱書き 380,000（その前 308,000）")
+# 運送車両費（その前 88,000）は朱書きで金額なし → 削除
 others = s
-
-K_RATE = 10.0                                          # 元の見積の諸経費 135,000／1,315,000 ≒ 10.3%
+assert others == 1_620_000
+K_RATE = 10.0
+K_AMT = 165_000                                        # 朱書き
 k_raw = jsround(others * K_RATE / 100)
-TOTAL = (others + jsround(others * 0.103)) // 10_000 * 10_000
-K_AMT = TOTAL - others
 rows.append({"name": "諸経費", "rate": K_RATE, "adj": K_AMT - k_raw})
+NEBIKI = 85_000
+# 値引きは明細行にすると小計の前に並び諸経費の基準も変わるため、アプリの「値引」欄（discount）で入れる（諸経費の後に出る）
+TOTAL = others + K_AMT - NEBIKI
+assert TOTAL == 1_700_000
 
-data = {"header": {"name": "コンベヤライン移設工事", "client": "株式会社FIRST CLASS", "honorific": "御中",
-                   "date": "2026-12-10", "staff": "河口", "no": "240617"},   # No は元の見積（R6.6.10）
+data = {"header": {"name": "コンベヤライン移設工事", "client": "株式会社PSI", "honorific": "御中",
+                   "date": "2026-12-11", "staff": "河口", "no": "240617"},   # No は元の見積（R6.6.10）
         "place": "", "validity": "発行日より1ヶ月", "remarks": "",
         "notes": ["ベルトコンベヤの最終調整は含みません", "トラック等の運搬に必要な車両は含みません。"],
-        "taxMode": "ex", "taxRate": 10, "rows": rows}
+        "taxMode": "ex", "taxRate": 10, "discount": NEBIKI, "discountLabel": "出精値引き", "rows": rows}
 root = "/home/user/kd-mitsumori"
 fname = "FIRST_CLASS_コンベヤライン移設"; qname = "firstclass-conveyor"
 json.dump(data, open(f"{root}/見積/見積_{fname}.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
@@ -60,4 +66,4 @@ url = "https://kd-mitsumori.pages.dev/#import=" + base64.urlsafe_b64encode(paylo
 open(f"{root}/見積/取込リンク_{fname}.txt", "w").write(url + f"\nhttps://kd-mitsumori.pages.dev/#q={qname}\n")
 for r in rows:
     if r.get("qty"): print(f"  {r['name'][:30]:32}{r['qty']:>3}{r['unit']}{r['price']:>9,}{r['qty']*r['price']:>10,}  {r['note']}")
-print(f"小計 {others:,}／諸経費 {K_AMT:,}（{K_AMT/others*100:.1f}%）／計（税抜）{TOTAL:,}（R6 1,450,000 の {TOTAL/1_450_000:.3f}倍）")
+print(f"小計 {others:,}／諸経費 {K_AMT:,}／出精値引き -{NEBIKI:,}／計（税抜）{TOTAL:,}")
