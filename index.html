@@ -733,7 +733,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VER="3.30.0";
+  var APP_VER="3.31.0";
   // 単価見積（v3.29.0）：取込JSONの unitPriceOnly:true で、金額欄を「単価見積」、合計を空欄にする（明細は ref 行で単価だけ出す）
   function isUnitOnly(){ return !!(state&&state.doc&&state.doc.unitOnly); }
   // 値引の行の名前（v3.28.0：見積ごとに「出精値引き」などへ変更可。空欄なら従来どおり「値引・端数調整」）
@@ -833,7 +833,11 @@
     companyProfiles.forEach(function(p,i){ if(!p.id) p.id="cp"+(i+1)+"_"+Math.random().toString(36).slice(2,6); });
   }
   function companyById(id){ for(var i=0;i<companyProfiles.length;i++){ if(companyProfiles[i].id===id) return companyProfiles[i]; } return null; }
-  function profileToCompany(p){ return {name:p.name||"",rep:p.rep||"",trade:p.trade||"",zip:p.zip||"",addr:p.addr||"",zip2:p.zip2||"",addr2:p.addr2||"",tel:p.tel||"",fax:p.fax||"",invoice:p.invoice||"",bank:p.bank||""}; }
+  function profileToCompany(p){ return fillCoDefaults({name:p.name||"",rep:p.rep||"",trade:p.trade||"",zip:p.zip||"",addr:p.addr||"",zip2:p.zip2||"",addr2:p.addr2||"",tel:p.tel||"",fax:p.fax||"",invoice:p.invoice||"",bank:p.bank||""}); }
+  // 振込先・インボイス登録番号の既定値（v3.31.0）。自社が河口電機で未入力のときはこれを使う（請求書に出す）。
+  var DEF_BANK="十六銀行　流通センター支店　普通　0111398", DEF_INVOICE="T9200001008006";
+  function isOwnCo(c){ return /河口電機/.test(String((c&&c.name)||"")); }
+  function fillCoDefaults(c){ if(c && isOwnCo(c)){ if(!c.invoice) c.invoice=DEF_INVOICE; if(!c.bank) c.bank=DEF_BANK; } return c; }
   // 公共用（官公庁向け）住所の既定値。自社情報で未入力のときはこれを使う。
   var PUBLIC_ADDR={zip:"501-6121",addr:"岐阜市柳津町下佐波2-96"};
   // この見積で印刷する自社住所（doc.addrKind＝""：民間用／"public"：公共用）
@@ -2725,7 +2729,7 @@
     $("#c_label").value=c.label||"";
     $("#c_name").value=c.name||""; $("#c_zip").value=c.zip||""; $("#c_addr").value=c.addr||"";
     $("#c_zip2").value=c.zip2||PUBLIC_ADDR.zip; $("#c_addr2").value=c.addr2||PUBLIC_ADDR.addr;
-    $("#c_tel").value=c.tel||""; $("#c_fax").value=c.fax||""; $("#c_invoice").value=c.invoice||""; $("#c_rep").value=c.rep||""; $("#c_trade").value=c.trade||""; $("#c_bank").value=c.bank||"";
+    $("#c_tel").value=c.tel||""; $("#c_fax").value=c.fax||""; $("#c_invoice").value=c.invoice||(isOwnCo(c)?DEF_INVOICE:""); $("#c_rep").value=c.rep||""; $("#c_trade").value=c.trade||""; $("#c_bank").value=c.bank||(isOwnCo(c)?DEF_BANK:"");
   }
   function companyFormRead(){
     return {label:$("#c_label").value.trim(),name:$("#c_name").value,rep:$("#c_rep").value,trade:$("#c_trade").value,zip:$("#c_zip").value,addr:$("#c_addr").value,zip2:$("#c_zip2").value,addr2:$("#c_addr2").value,tel:$("#c_tel").value,fax:$("#c_fax").value,invoice:$("#c_invoice").value,bank:$("#c_bank").value};
@@ -3568,14 +3572,15 @@
     return t ? (t+"　"+note) : note;
   }
   function xlsxPh(kind){
-    var h=state.header||{}, c=state.company||{}, dc=state.doc||{};
+    var h=state.header||{}, c=fillCoDefaults(Object.assign({}, state.company||{})), dc=state.doc||{};
+    var _inv=(kind==="inv")||_asInvoice;
     var _ca=companyAddrParts();
     var addr=(_ca.zip?"〒"+_ca.zip+" ":"")+(_ca.addr||"");
     var telfax=(c.tel?"TEL "+c.tel:"")+((c.tel&&c.fax)?"　":"")+(c.fax?"FAX "+c.fax:"");
     var _hn=(h.honorific==null?"御中":h.honorific); var hon=(_hn==="なし")?"":_hn;
     var nmLines=[]; if(h.client) nmLines.push(h.client); if(h.client2) nmLines.push(h.client2);
     var atena=(nmLines.length?nmLines.join("\n"):"")+(hon?"　"+hon:"");
-    return {"No":h.no||"","日付":fmtDate((kind==="inv")?(h.invDate||todayStr()):h.date,state.dateMode),"業種":c.trade||"","宛名":atena,"会社名":c.name||"","代表者":c.rep||"","住所":addr,"TEL_FAX":telfax,"担当":h.staff||"","工事名":h.name||"","工事場所":dc.place||"","備考":docRemarks(),"登録番号":c.invoice||"","振込先":c.bank||""};
+    return {"No":h.no||"","日付":fmtDate(_inv?(h.invDate||todayStr()):h.date,state.dateMode),"業種":c.trade||"","宛名":atena,"会社名":c.name||"","代表者":c.rep||"","住所":addr,"TEL_FAX":telfax,"担当":h.staff||"","工事名":h.name||"","工事場所":dc.place||"","備考":(_asInvoice?(c.bank||""):docRemarks()),"登録番号":c.invoice||"","振込先":c.bank||""};
   }
   function xlsxSub(s,ph){ return s.replace(/\{\{(.+?)\}\}/g,function(m,k){ return (k in ph)?String(ph[k]):""; }); }
   function xlsxReplace(ws,ph){ ws.eachRow({includeEmpty:false},function(row){ row.eachCell({includeEmpty:false},function(cell){
@@ -3953,6 +3958,21 @@
               if(cell.value==="工事名") cell.value=_L.name; else if(cell.value==="工事場所") cell.value=_L.place;
             }); }); });
           }
+          // 請求書を見積書と同じ様式で出す（v3.31.0）：題名「御 請 求 書」、備考欄を「振込先」、担当の左に登録番号
+          if(_asInvoice){
+            try{
+              var _sv=wb.getWorksheet("見積1")||wb.worksheets[0];
+              _sv.getCell("F1").value="御 請 求 書";
+              if(String(_sv.getCell("H14").value||"").replace(/\s|　/g,"")==="備考") _sv.getCell("H14").value="振込先";
+              if(ph["登録番号"]){
+                var _j10=_sv.getCell("J10"), _st={}; for(var _sk in _j10.style){ _st[_sk]=_j10.style[_sk]; }
+                var _tan=_j10.value;
+                var _i10=_sv.getCell("I10"); _i10.value="登録番号　"+ph["登録番号"]; _i10.style=_st;
+                _j10.value=null;
+                var _l10=_sv.getCell("L10"); _l10.value=_tan; _l10.style=_st;
+              }
+            }catch(_e){}
+          }
           var s1, s2=null, usedS2=false;
           if(kind==="inv"){
             s1=wb.worksheets[0];
@@ -4219,7 +4239,7 @@
   function overflowAbort(kind, rem){
     if(!rem || rem.length<=0) return false;
     var docNm=(kind==="inv")?"請求書":"見積書";
-    var cap=(kind==="inv")?"請求書の様式は1枚・明細31行まで":"見積書の様式は内訳6ページを含め明細約276行まで";
+    var cap=(kind==="inv")?"請求書（見積書と同じ様式）は内訳6ページを含め明細約276行まで":"見積書の様式は内訳6ページを含め明細約276行まで";
     var btns=(kind==="inv")?"「請求書Excel」または「請求書PDF」":"「見積書Excel」または「PDF保存」";
     // 大項目集計に切り替えれば収まる場合は、その場で提案する
     var catN=state.rows.filter(function(r){ return r.type==="cat"; }).length;
@@ -4287,6 +4307,16 @@
     }, onErr);
   }
   // 請求書を出すときに請求日が空欄なら今日を入れる（見積日はそのまま。保存すると見積と請求日が1件に残る）
+  // 請求書を見積書と同じ様式で作るあいだだけ立てる（v3.31.0）
+  var _asInvoice=false;
+  function beginInvoice(kind){
+    if(kind!=="inv") return function(){};
+    var savedTax=state.taxMode;
+    _asInvoice=true;
+    if(state.taxMode==="ex") state.taxMode="out";   // 請求書は消費税額・税込合計を必ず出す
+    var done=false;
+    return function(){ if(done) return; done=true; _asInvoice=false; state.taxMode=savedTax; };
+  }
   function ensureInvDate(kind){
     if(kind!=="inv" || (state.header&&state.header.invDate)) return;
     state.header.invDate=todayStr(); var _hi=$("#h_invdate"); if(_hi) _hi.value=state.header.invDate; autosave();
@@ -4298,14 +4328,16 @@
     pickSaveHandle(fname, function(saveHandle, aborted){
       if(aborted){ setMsg("保存をキャンセルしました"); return; }
       setMsg("Excelを生成中…");
-      var build=(kind==="inv")?buildWorkbook.bind(null,"inv"):buildEstimateBook;
+      var _end=beginInvoice(kind);
+      var build=(kind==="inv")?buildWorkbook.bind(null,"est"):buildEstimateBook;
       build(function(res){
+        _end();
         if(overflowAbort(kind, res.rem)) return;
         xlsxSave(res.wb, fname, saveHandle);
         if(res.invSkipped) setTimeout(function(){
           setMsg("見積書を保存しました（明細が多いため請求書シートは付けていません）");
         }, 400);
-      });
+      }, _end);
     });
   }
   // ---- PDF保存（アプリ内で直接生成）：Excel出力と同じワークブックをそのまま紙面へ描画 ----
@@ -4636,13 +4668,15 @@
     pickSaveHandle(fname, function(saveHandle, aborted){
       if(aborted){ setMsg("保存をキャンセルしました"); return; }
       setMsg("PDFを生成中…");
-      buildWorkbook(kind, function(res){
+      var _end=beginInvoice(kind);
+      buildWorkbook((kind==="inv")?"est":kind, function(res){
+        _end();
         if(overflowAbort(kind, res.rem)) return;
         renderWbPdf(res.wb, function(bytes, err){
           if(err||!bytes){ setMsg("PDF生成に失敗"); alert("PDFの生成に失敗しました。\n（初回はフォントの読み込みに数秒かかることがあります。通信状態を確認してもう一度お試しください）\n"+(err&&err.message||"")); return; }
           savePdfBlob(new Blob([bytes],{type:"application/pdf"}), fname, saveHandle);
         });
-      });
+      }, _end);
     }, true);
   }
   $("#b_xlsx_est").addEventListener("click", function(){ makeExcel("est"); });
