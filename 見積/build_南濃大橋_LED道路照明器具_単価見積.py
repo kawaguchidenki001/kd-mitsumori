@@ -30,7 +30,7 @@ for spec, net, nouki, fix in ITEMS:
     rows.append({"name": "　" + nouki, "spec": "", "qty": "", "unit": "", "price": 0, "note": "", "ref": True})
 
 data = {"header": {"name": "南濃大橋　LED道路照明器具 単価見積", "client": "岐阜土木事務所長　広瀬　隆男", "honorific": "様",
-                   "date": "2026-12-14", "staff": "河口", "no": ""},
+                   "date": "2026-12-14", "staff": "河口", "no": "261218"},
         "place": "羽島市桑原町大須地内（南濃大橋）", "validity": "発行日より1ヶ月", "remarks": "",
         "notes": ["単価は器具1台あたり（器具のみ・取付費は含みません）", "納期は令和8年12月14日現在のメーカー回答です（在庫は変動します）"],
         "addrKind": "public", "taxMode": "ex", "taxRate": 10, "unitPriceOnly": True, "rows": rows}
