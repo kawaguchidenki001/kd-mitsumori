@@ -732,7 +732,9 @@
 <script>
 (function(){
   "use strict";
-  var APP_VER="3.28.0";
+  var APP_VER="3.29.0";
+  // 単価見積（v3.29.0）：取込JSONの unitPriceOnly:true で、金額欄を「単価見積」、合計を空欄にする（明細は ref 行で単価だけ出す）
+  function isUnitOnly(){ return !!(state&&state.doc&&state.doc.unitOnly); }
   // 値引の行の名前（v3.28.0：見積ごとに「出精値引き」などへ変更可。空欄なら従来どおり「値引・端数調整」）
   function discName(){ var l=(state&&state.doc&&state.doc.discLabel)||""; l=String(l).trim(); return l||"値引・端数調整"; }
   var seq = 1;
@@ -3334,6 +3336,7 @@
     if(d.payment!=null) state.doc.payment=String(d.payment);
     if(d.addrKind!=null) state.doc.addrKind=(String(d.addrKind)==="public")?"public":"";
     if(d.labelKind!=null) state.doc.labelKind=(String(d.labelKind)==="repair")?"repair":"";
+    state.doc.unitOnly=(d.unitPriceOnly===true);   // 単価見積（v3.29.0）：金額欄・合計を空欄にする
     if(d.taxRound!=null) state.doc.taxRound=(String(d.taxRound)==="floor")?"floor":"";   // 消費税の端数：""＝四捨五入／"floor"＝切り捨て   // 見出し：工事名・工事場所／修繕名・修繕場所
     if(d.taxMode==="in"||d.taxMode==="out"||d.taxMode==="ex") state.taxMode=d.taxMode;
     if(d.priceMode==="comp"||d.priceMode==="ml") state.priceMode=d.priceMode;
@@ -3592,7 +3595,7 @@
     if(ml){ var lab=computedLabor(); if(lab) f.push({name:"労務費", unit:"式", amt:lab, calc:{t:"labor"}}); }
     // 小計（材料＋労務費）
     var sub=matTotal()+(ml?computedLabor():0);
-    f.push({name:"小　　　計", amt:sub, sub:true, calc:{t:"sub"}});
+    if(!isUnitOnly()) f.push({name:"小　　　計", amt:sub, sub:true, calc:{t:"sub"}});   // 単価見積では小計を出さない（v3.29.0）
     // 集計行：雑費・運搬費・諸経費・率計上・法定福利費
     var net=sub;
     // 法定福利費・諸経費などの集計行は、見積書上は「1 式」で表示する（率は画面上の入力用）
@@ -3982,6 +3985,7 @@
             var _tc=(kind==="inv"?"K48":"K47"), _tv=Math.round(docTotal(state));
             var _te=totalExpr?totalExpr(s1.name):null;
             s1.getCell(_tc).value=_te?{formula:_te, result:_tv}:_tv;
+            if(isUnitOnly()) s1.getCell(_tc).value=null;     // 単価見積：合計は出さない
           }catch(_){ }
           // 宛名下の「金額」欄（E10）は式（=K47/K48）に計算済みの値を併記する
           //（Excelが手動計算モードの環境では式だけのセルが空欄表示になるため。式も残る）
@@ -3995,6 +3999,7 @@
             var _maxPt=(kind==="inv")?18:22;
             var _pt=Math.max(12, Math.min(_maxPt, Math.floor(190/(_n*0.67))));
             var _e10=s1.getCell("E10"), _ef={}, _eof=_e10.font||{}; for(var _ek in _eof){ _ef[_ek]=_eof[_ek]; } _ef.size=_pt; _e10.font=_ef;
+            if(isUnitOnly()){ _e10.value="単価見積"; _ef.size=18; _e10.font=_ef; }   // 単価見積：金額欄は「単価見積」と表示
           }catch(_){ }
           // 記入漏れの黄色ハイライト（条件付き書式）。Excelで値を入れると自動で色が消える。
           //  ・明細：単価/金額が空欄の行（品名・数量がある行のみ対象）
@@ -4692,7 +4697,7 @@
     // 用紙を埋める空行
     var MIN=26; for(var i=used;i<MIN;i++){ rows+='<tr><td class="c-nm">&nbsp;</td><td></td><td></td><td></td><td></td></tr>'; }
     // 合計行
-    rows+='<tr class="tot"><td colspan="4" style="text-align:center">合　計</td><td class="c-num">'+jp(grandVal)+'</td></tr>';
+    rows+='<tr class="tot"><td colspan="4" style="text-align:center">合　計</td><td class="c-num">'+(isUnitOnly()?"":jp(grandVal))+'</td></tr>';
 
     // 宛名（最大2段・文字サイズ自動調整）＋敬称
     var hon=honorificText();
@@ -4721,7 +4726,7 @@
       '<div class="px-mid">'+
         '<div class="px-left">'+
           '<div class="px-to"><span class="nm" style="font-size:'+nmSize+'px">'+nmHtml+'</span>'+(hon?'<span class="hon">'+esc(hon)+'</span>':'')+'</div>'+
-          '<div class="px-amt"><span class="lb">金額</span><span class="vl">¥'+jp(grandVal)+' －</span><span style="font-size:11px">'+taxNote+'</span></div>'+
+          '<div class="px-amt"><span class="lb">金額</span><span class="vl">'+(isUnitOnly()?'単価見積':'¥'+jp(grandVal)+' －')+'</span><span style="font-size:11px">'+(isUnitOnly()?'':taxNote)+'</span></div>'+
         '</div>'+
         '<div class="px-right">'+
           (c.trade?'<div class="px-trade">'+esc(c.trade)+'</div>':'')+

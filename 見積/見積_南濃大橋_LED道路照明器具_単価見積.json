@@ -1,0 +1,95 @@
+{
+ "header": {
+  "name": "南濃大橋　LED道路照明器具 単価見積",
+  "client": "岐阜土木事務所長　広瀬　隆男",
+  "honorific": "様",
+  "date": "2026-12-14",
+  "staff": "河口",
+  "no": ""
+ },
+ "place": "羽島市桑原町大須地内（南濃大橋）",
+ "validity": "発行日より1ヶ月",
+ "remarks": "",
+ "notes": [
+  "単価は器具1台あたり（器具のみ・取付費は含みません）",
+  "納期は令和8年12月14日現在のメーカー回答です（在庫は変動します）"
+ ],
+ "addrKind": "public",
+ "taxMode": "ex",
+ "taxRate": 10,
+ "unitPriceOnly": true,
+ "rows": [
+  {
+   "name": "LED道路照明器具",
+   "spec": "岩崎電気　E71286ASAJ9/K07L",
+   "qty": 1,
+   "unit": "台",
+   "price": 126000,
+   "note": "大成商会 仕入 105,000×1.2",
+   "ref": true
+  },
+  {
+   "name": "　納期：在庫切れのため4月初旬",
+   "spec": "",
+   "qty": "",
+   "unit": "",
+   "price": 0,
+   "note": "",
+   "ref": true
+  },
+  {
+   "name": "LED道路照明器具",
+   "spec": "パナソニック　NYR30131LF9",
+   "qty": 1,
+   "unit": "台",
+   "price": 144000,
+   "note": "大成商会 仕入 120,000×1.2",
+   "ref": true
+  },
+  {
+   "name": "　納期：在庫あり（欠品時は実働20日程度）",
+   "spec": "",
+   "qty": "",
+   "unit": "",
+   "price": 0,
+   "note": "",
+   "ref": true
+  },
+  {
+   "name": "LED道路照明器具",
+   "spec": "かがつう　KLE-144-60L1-A-AM",
+   "qty": 1,
+   "unit": "台",
+   "price": 222000,
+   "note": "大成商会 仕入 185,000×1.2",
+   "ref": true
+  },
+  {
+   "name": "　納期：2.5ヵ月～3ヵ月",
+   "spec": "",
+   "qty": "",
+   "unit": "",
+   "price": 0,
+   "note": "",
+   "ref": true
+  },
+  {
+   "name": "LED道路照明器具",
+   "spec": "因幡電機製作所　LW-6102D-A",
+   "qty": 1,
+   "unit": "台",
+   "price": 142000,
+   "note": "大成商会 仕入 118,000×1.2",
+   "ref": true
+  },
+  {
+   "name": "　納期：2月下旬",
+   "spec": "",
+   "qty": "",
+   "unit": "",
+   "price": 0,
+   "note": "",
+   "ref": true
+  }
+ ]
+}
