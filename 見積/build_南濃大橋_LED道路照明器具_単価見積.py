@@ -17,16 +17,16 @@ def sig(v):
     return int(math.floor(v / step + 0.5)) * step
 
 MULT = 1.2
-ITEMS = [  # (メーカー 型番, 仕入, 納期)
-    ("岩崎電気　E71286ASAJ9/K07L", 105_000, "納期：在庫切れのため4月初旬"),
-    ("パナソニック　NYR30131LF9", 120_000, "納期：在庫あり（欠品時は実働20日程度）"),
-    ("かがつう　KLE-144-60L1-A-AM", 185_000, "納期：2.5ヵ月～3ヵ月"),
-    ("因幡電機製作所　LW-6102D-A", 118_000, "納期：2月下旬"),
+ITEMS = [  # (メーカー 型番, 仕入, 納期, Kの指示の単価)
+    ("岩崎電気　E71286ASAJ9/K07L", 105_000, "納期：在庫切れのため4月初旬", 148_000),     # R8.12.14 Kの指示 148,000（その前 126,000＝仕入×1.2）
+    ("パナソニック　NYR30131LF9", 120_000, "納期：在庫あり（欠品時は実働20日程度）", None),
+    ("かがつう　KLE-144-60L1-A-AM", 185_000, "納期：2.5ヵ月～3ヵ月", None),
+    ("因幡電機製作所　LW-6102D-A", 118_000, "納期：2月下旬", 163_000),              # R8.12.14 Kの指示 163,000（その前 142,000＝仕入×1.2）
 ]
 rows = []
-for spec, net, nouki in ITEMS:
-    rows.append({"name": "LED道路照明器具", "spec": spec, "qty": 1, "unit": "台", "price": sig(net * MULT),
-                 "note": f"大成商会 仕入 {net:,}×1.2", "ref": True})
+for spec, net, nouki, fix in ITEMS:
+    rows.append({"name": "LED道路照明器具", "spec": spec, "qty": 1, "unit": "台", "price": fix or sig(net * MULT),
+                 "note": (f"Kの指示 {fix:,}（大成商会 仕入 {net:,}）" if fix else f"大成商会 仕入 {net:,}×1.2"), "ref": True})
     rows.append({"name": "　" + nouki, "spec": "", "qty": "", "unit": "", "price": 0, "note": "", "ref": True})
 
 data = {"header": {"name": "南濃大橋　LED道路照明器具 単価見積", "client": "岐阜土木事務所長　広瀬　隆男", "honorific": "様",
