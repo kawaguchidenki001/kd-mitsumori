@@ -405,6 +405,7 @@
     <div class="prjcol">
       <div class="fld"><label>担当</label><input id="h_staff" list="staff_list" autocomplete="off" style="width:85px"><datalist id="staff_list"></datalist><button class="tb" id="b_staff" style="padding:3px 7px;font-size:11px;margin-left:4px;">登録</button></div>
       <div class="fld"><label>状態</label><select id="h_status" style="font:inherit;border:1px solid #C2CCD8;border-radius:3px;padding:3px 5px;background:#fff;width:120px;"><option value="">（未設定）</option><option value="提出済">提出済</option><option value="受注">受注</option><option value="失注">失注</option><option value="請求済">請求済</option></select></div>
+      <div class="fld"><label>請求日</label><input type="date" id="h_invdate" style="width:135px" title="請求書の日付。空欄のまま請求書を出すと今日の日付が入ります。見積日とは別に持つので、保存しても見積はそのまま残ります"></div>
     </div>
     <div class="prjcol" style="margin-left:auto;">
       <button class="tb" id="b_products" style="padding:9px 14px;font-size:13px;font-weight:700;" title="照明器具・機器などの型番と定価から明細を追加"><span class="ic">💡</span>商品(型番)</button>
@@ -732,7 +733,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VER="3.29.0";
+  var APP_VER="3.30.0";
   // 単価見積（v3.29.0）：取込JSONの unitPriceOnly:true で、金額欄を「単価見積」、合計を空欄にする（明細は ref 行で単価だけ出す）
   function isUnitOnly(){ return !!(state&&state.doc&&state.doc.unitOnly); }
   // 値引の行の名前（v3.28.0：見積ごとに「出精値引き」などへ変更可。空欄なら従来どおり「値引・端数調整」）
@@ -1238,6 +1239,7 @@
     var _L=docLabels(), _ln=$("#h_name").previousElementSibling, _lp=$("#h_place").previousElementSibling;
     if(_ln) _ln.textContent=_L.name; if(_lp) _lp.textContent=_L.place;
     var _hs=$("#h_status"); if(_hs) _hs.value=state.header.status||"";
+    var _hi=$("#h_invdate"); if(_hi) _hi.value=(state.header.invDate||"").replace(/\//g,"-");
     var _hh=$("#h_honorific"); if(_hh) _hh.value=(state.header.honorific!=null?state.header.honorific:"御中");
     if(!state.dateMode) state.dateMode="wareki"; $("#h_date").value=(state.header.date||"").replace(/\//g,"-"); $("#h_datemode").value=state.dateMode;
     $("#h_no").value=state.header.no||""; $("#h_staff").value=state.header.staff||"";
@@ -1458,6 +1460,7 @@
   });
   $("#h_status").addEventListener("change", function(){ state.header.status=$("#h_status").value; autosave(); setMsg(state.header.status?("状態を「"+state.header.status+"」にしました（保存で共有に反映）"):"状態を未設定にしました"); });
   $("#h_honorific").addEventListener("change", function(){ state.header.honorific=$("#h_honorific").value; autosave(); });
+  $("#h_invdate").addEventListener("change", function(){ state.header.invDate=$("#h_invdate").value; autosave(); setMsg(state.header.invDate?("請求日を "+fmtDate(state.header.invDate, state.dateMode)+" にしました（保存で見積と一緒に残ります）"):"請求日を空欄にしました"); });
   $("#b_today").addEventListener("click", function(){
     var d=todayStr();
     state.header.date=d; $("#h_date").value=d; autosave();
@@ -2181,7 +2184,7 @@
       var maxN=1;
       (_listArr||[]).forEach(function(m){ var mm=new RegExp("^"+base.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"-(\\d+)$").exec(String(m.no||"")); if(mm){ var v=parseInt(mm[1],10); if(v>maxN) maxN=v; } });
       var newNo=base+"-"+(maxN+1);
-      st.header.no=newNo; st.header.status=""; st.header.date=todayStr();   // 改訂版は作成日を今日に
+      st.header.no=newNo; st.header.status=""; st.header.date=todayStr(); st.header.invDate="";   // 改訂版は作成日を今日に（請求日は空に）
       var meta={name:st.header.name||"", client:st.header.client||"", no:newNo, date:fmtDate(st.header.date,st.dateMode||state.dateMode), total:docTotal(st), status:""};
       cloudSave(newNo, meta, JSON.stringify(numify(st)), null,
         function(){ knownNos[newNo]=true; renderList(); setMsg("改訂版を作成しました（No "+newNo+"）。開いて編集してください"); },
@@ -2267,7 +2270,7 @@
       refreshKnownNos(function(){
         st.header.no=nextEstimateNo();   // 複製は新しい見積Noを採番（他PCと重複しない）
         var nid=st.header.no;            // 見積Noをキーに保存
-        st.header.status="";
+        st.header.status=""; st.header.invDate="";   // 複製は請求日を引き継がない
         var meta={name:st.header.name, client:st.header.client||"", no:st.header.no, date:fmtDate(st.header.date,st.dateMode||state.dateMode), total:docTotal(st), status:""};
         cloudSave(nid, meta, JSON.stringify(numify(st)), null, function(){ knownNos[nid]=true; renderList(); setMsg("複製しました：「"+st.header.name+"」（No "+st.header.no+"）"); }, function(err){ setMsg("複製失敗"); alert("複製に失敗しました。\n"+err); });
       });
@@ -3285,7 +3288,7 @@
   })();
 
   // ---- JSON取込（Claude連携：図面・内訳から拾い出した見積を丸ごと反映） ----
-  // 形式：{header:{name,client,client2,honorific,date,term,no,staff}, place, remarks, validity, payment,
+  // 形式：{header:{name,client,client2,honorific,date,term,no,staff,invDate（請求日。請求書の日付に使う・v3.30.0）}, place, remarks, validity, payment,
   //        taxMode:"in"（税込）|"out"（税抜＋消費税行）|"ex"（税抜のみ・消費税を出さない）, taxRate, discount, priceMode:"comp"|"ml",
   //        addrKind:""（民間用）|"public"（公共用・官公庁向けの住所で印刷）,
   //        labelKind:""（工事名・工事場所）|"repair"（修繕名・修繕場所で印刷）,
@@ -3327,6 +3330,7 @@
     snapshotNow();
     state.rows=res.rows;
     ["name","client","client2","honorific","date","term","no","staff"].forEach(function(k){ if(h[k]!=null) state.header[k]=String(h[k]); });
+    state.header.invDate=(h.invDate!=null)?String(h.invDate):"";   // 請求日（v3.30.0）
     if(!state.doc) state.doc={};
     if(d.place!=null) state.doc.place=String(d.place);
     if(d.remarks!=null) state.doc.remarks=String(d.remarks);
@@ -3563,7 +3567,7 @@
     var note="消費税は含まれておりません";
     return t ? (t+"　"+note) : note;
   }
-  function xlsxPh(){
+  function xlsxPh(kind){
     var h=state.header||{}, c=state.company||{}, dc=state.doc||{};
     var _ca=companyAddrParts();
     var addr=(_ca.zip?"〒"+_ca.zip+" ":"")+(_ca.addr||"");
@@ -3571,7 +3575,7 @@
     var _hn=(h.honorific==null?"御中":h.honorific); var hon=(_hn==="なし")?"":_hn;
     var nmLines=[]; if(h.client) nmLines.push(h.client); if(h.client2) nmLines.push(h.client2);
     var atena=(nmLines.length?nmLines.join("\n"):"")+(hon?"　"+hon:"");
-    return {"No":h.no||"","日付":fmtDate(h.date,state.dateMode),"業種":c.trade||"","宛名":atena,"会社名":c.name||"","代表者":c.rep||"","住所":addr,"TEL_FAX":telfax,"担当":h.staff||"","工事名":h.name||"","工事場所":dc.place||"","備考":docRemarks(),"登録番号":c.invoice||"","振込先":c.bank||""};
+    return {"No":h.no||"","日付":fmtDate((kind==="inv")?(h.invDate||todayStr()):h.date,state.dateMode),"業種":c.trade||"","宛名":atena,"会社名":c.name||"","代表者":c.rep||"","住所":addr,"TEL_FAX":telfax,"担当":h.staff||"","工事名":h.name||"","工事場所":dc.place||"","備考":docRemarks(),"登録番号":c.invoice||"","振込先":c.bank||""};
   }
   function xlsxSub(s,ph){ return s.replace(/\{\{(.+?)\}\}/g,function(m,k){ return (k in ph)?String(ph[k]):""; }); }
   function xlsxReplace(ws,ph){ ws.eachRow({includeEmpty:false},function(row){ row.eachCell({includeEmpty:false},function(cell){
@@ -3940,7 +3944,7 @@
           var hasCats=(state.rows||[]).some(function(r){ return r.type==="cat" && String(r.name||"").trim(); });
           // 「分類があっても1枚で出力」なら請求書と同じく1枚に【分類】・明細・分類ごとの計を並べる
           var splitMode=(kind!=="inv") && hasCats && !state.outputSummary && !state.onePage;
-          var ph=xlsxPh(), items=splitMode?xlsxKanRows():xlsxFlat(), rem, detailRows=[];
+          var ph=xlsxPh(kind), items=splitMode?xlsxKanRows():xlsxFlat(), rem, detailRows=[];
           wb.eachSheet(function(ws){ xlsxReplace(ws,ph); });
           // 見出しを「修繕名・修繕場所」にする見積は、様式の「工事名」「工事場所」の文字を差し替える（v3.27.3）
           if((state.doc&&state.doc.labelKind)==="repair"){
@@ -4208,7 +4212,7 @@
     if(nm) parts.push(nm);
     else if(h.no) parts.push(String(h.no).replace(bad,"_"));
     parts.push((kind==="inv")?"請求書":"見積書");
-    parts.push(warekiShort(h.date));
+    parts.push(warekiShort((kind==="inv")?(h.invDate||todayStr()):h.date));
     return parts.join("_")+ext;
   }
   // 行数オーバー時は帳票が崩れる（小計・消費税が欠落）ため出力を中止する
@@ -4282,7 +4286,14 @@
       }, function(){ cb(res); });   // 請求書様式が読めなくても見積書は出す
     }, onErr);
   }
+  // 請求書を出すときに請求日が空欄なら今日を入れる（見積日はそのまま。保存すると見積と請求日が1件に残る）
+  function ensureInvDate(kind){
+    if(kind!=="inv" || (state.header&&state.header.invDate)) return;
+    state.header.invDate=todayStr(); var _hi=$("#h_invdate"); if(_hi) _hi.value=state.header.invDate; autosave();
+    setMsg("請求日を今日（"+fmtDate(state.header.invDate, state.dateMode)+"）にしました。見積日はそのままです");
+  }
   function makeExcel(kind){
+    ensureInvDate(kind);
     var fname=docFileName(kind,".xlsx");
     pickSaveHandle(fname, function(saveHandle, aborted){
       if(aborted){ setMsg("保存をキャンセルしました"); return; }
@@ -4620,6 +4631,7 @@
     }, function(e){ cb(null,e); });
   }
   function makePdf(kind){
+    ensureInvDate(kind);
     var fname=docFileName(kind,".pdf");
     pickSaveHandle(fname, function(saveHandle, aborted){
       if(aborted){ setMsg("保存をキャンセルしました"); return; }
