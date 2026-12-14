@@ -733,7 +733,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VER="3.32.0";
+  var APP_VER="3.32.1";
   // 単価見積（v3.29.0）：取込JSONの unitPriceOnly:true で、金額欄を「単価見積」、合計を空欄にする（明細は ref 行で単価だけ出す）
   function isUnitOnly(){ return !!(state&&state.doc&&state.doc.unitOnly); }
   // 値引の行の名前（v3.28.0：見積ごとに「出精値引き」などへ変更可。空欄なら従来どおり「値引・端数調整」）
@@ -3965,14 +3965,14 @@
               _sv.getCell("F1").value="御 請 求 書";
               if(String(_sv.getCell("H14").value||"").replace(/\s|　/g,"")==="備考") _sv.getCell("H14").value="振込先";
               if(ph["登録番号"]){
-                // 請求書は「担当：○○　登録番号　T…」を1行（I11:L11）に右寄せでまとめ、J10 の担当は消す（v3.32.0）
+                // 請求書は「担当：○○　登録番号　T…」を担当と同じ行（I10:L10）に右寄せで1行にまとめ、空白行を作らない（v3.32.1）
                 var _j10=_sv.getCell("J10"), _st={}; for(var _sk in _j10.style){ _st[_sk]=_j10.style[_sk]; }
                 var _tan=ph["担当"]?("担当："+ph["担当"]+"　"):"";
                 _j10.value=null;
-                try{ _sv.unMergeCells("I11:L11"); }catch(_e2){}
-                try{ _sv.mergeCells("I11:L11"); }catch(_e3){}
-                var _i11=_sv.getCell("I11"); _i11.value=_tan+"登録番号　"+ph["登録番号"];
-                _st.alignment={horizontal:"right", vertical:"middle"}; _i11.style=_st;
+                try{ _sv.unMergeCells("I10:L10"); }catch(_e2){}
+                try{ _sv.mergeCells("I10:L10"); }catch(_e3){}
+                var _i10=_sv.getCell("I10"); _i10.value=_tan+"登録番号　"+ph["登録番号"];
+                _st.alignment={horizontal:"right", vertical:"middle"}; _i10.style=_st;
               }
             }catch(_e){}
           }
