@@ -11,7 +11,7 @@
  "validity": "発行日より1ヶ月",
  "remarks": "",
  "notes": [],
- "taxMode": "ex",
+ "taxMode": "in",
  "taxRate": 10,
  "rows": [
   {
