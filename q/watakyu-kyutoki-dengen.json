@@ -1,0 +1,26 @@
+{
+ "header": {
+  "name": "ワタキュウビル給湯器電源工事",
+  "client": "有限会社廣瀬工務店",
+  "honorific": "御中",
+  "date": "2026-12-15",
+  "staff": "河口",
+  "no": ""
+ },
+ "place": "",
+ "validity": "発行日より1ヶ月",
+ "remarks": "",
+ "notes": [],
+ "taxMode": "ex",
+ "taxRate": 10,
+ "rows": [
+  {
+   "name": "給湯器電源工事",
+   "spec": "",
+   "qty": 1,
+   "unit": "式",
+   "price": 15000,
+   "note": "Kの指示 1式 15,000"
+  }
+ ]
+}
