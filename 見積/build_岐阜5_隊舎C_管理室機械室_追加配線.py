@@ -95,6 +95,7 @@ data = {"header": {"name": "岐阜(5)空調設備の整備工事のうち　隊�
                    "date": "2026-12-17", "staff": "河口", "no": ""},
         "place": "", "validity": "発行日より1ヶ月", "remarks": "",
         "notes": ["はつり工事は含みません"],
+        "onePage": True,                                 # R8.12.17 Kの指示：1枚の用紙に
         "taxMode": "ex", "taxRate": 10, "rows": rows}
 root = "/home/user/kd-mitsumori"
 fname = "岐阜5_隊舎C_管理室機械室_追加配線"; qname = "gifu5-taisha-c-tsuika"

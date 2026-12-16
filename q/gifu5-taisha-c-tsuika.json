@@ -13,6 +13,7 @@
  "notes": [
   "はつり工事は含みません"
  ],
+ "onePage": true,
  "taxMode": "ex",
  "taxRate": 10,
  "rows": [
