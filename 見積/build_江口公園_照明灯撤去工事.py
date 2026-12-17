@@ -6,6 +6,9 @@
    単価：電工 28,200（R8 公共工事設計労務単価、参考見積と同じ）。
    諸経費：参考見積と同じく 約15%（8,600／56,400）、計を 1,000円単位に切り捨て。税込表示。
    見出しは「修繕名・修繕場所」（labelKind repair）。
+   R8.12.17 Kの指示（江口公園見積修正.docx の内訳案、総額 税込93,500 は変わらず）：
+     処分費及び運搬費 8,000／撤去跡復旧費（電線保護管設置・コンクリート復旧）10,000（「埋戻し費」から名称変更）／
+     高所作業車使用料 0.5日×20,000（電工から分けて新設）／電工（照明灯撤去・配線処理）1.6人×29,000＝46,400／諸経費 10,600。
 """
 import json, base64, math
 
@@ -17,17 +20,18 @@ def it(name, spec, qty, unit, price, note=""):
     return qty * int(price)
 
 s = 0
-s += it("処分費及び運搬費", "", 1, "式", 10_000, "R8.12.11 Kの指示 10,000（その前 8,000、参考 5,200）")
-s += it("埋戻し費", "", 1, "式", 8_000, "R8.12.11 Kの指示 8,000（その前 10,000、参考 8,000）")
-s += it("電工", "", 2, "人", 28_200, "Kの指示 2人工。R8 労務単価（参考見積と同じ）")
+s += it("処分費及び運搬費", "", 1, "式", 8_000, "R8.12.17 修正案どおり 8,000（R8.12.11 は 10,000）")
+s += it("撤去跡復旧費", "電線保護管設置・コンクリート復旧", 1, "式", 10_000, "R8.12.17 修正案：「埋戻し費」から名称変更。10,000（R8.12.11 は 8,000）")
+s += it("高所作業車使用料", "", 0.5, "日", 20_000, "R8.12.17 修正案：電工から分けて新設")
+s += it("電工", "照明灯撤去・配線処理", 1.6, "人", 29_000, "R8.12.17 修正案：1.6人×29,000＝46,400（R8.12.11 は 2人×28,200）")
 SUB = s
 RATE = 15.0
 k_raw = jsround(SUB * RATE / 100)
-TOTAL = (SUB + k_raw) // 1000 * 1000                   # 計（税抜）を1,000円単位に切り捨て
-rows.append({"name": "諸経費", "rate": RATE, "adj": TOTAL - SUB - k_raw})
+TOTAL = int(SUB + k_raw) // 1000 * 1000                   # 計（税抜）を1,000円単位に切り捨て
+rows.append({"name": "諸経費", "rate": RATE, "adj": int(round(TOTAL - SUB - k_raw))})
 
 data = {"header": {"name": "照明灯撤去工事", "client": "岐阜市長　柴橋正直", "honorific": "様",
-                   "date": "2026-12-11", "staff": "河口", "no": ""},
+                   "date": "2026-12-17", "staff": "河口", "no": ""},
         "place": "江口公園", "validity": "発行日より1ヶ月", "remarks": "",
         "notes": ["検査時期：発注者が給付を終了した旨の通知を受けた日から10日以内",
                   "支払時期：発注者が適法な支払請求を受けた日から30日以内"],
@@ -40,6 +44,6 @@ payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
 url = "https://kd-mitsumori.pages.dev/#import=" + base64.urlsafe_b64encode(payload.encode()).decode().rstrip("=")
 open(f"{root}/見積/取込リンク_{fname}.txt", "w").write(url + f"\nhttps://kd-mitsumori.pages.dev/#q={qname}\n")
 for r in rows:
-    if "qty" in r: print(f"  {(r['name']+' '+r['spec'])[:30]:32}{r['qty']:>3}{r['unit']}{r['price']:>8,}{r['qty']*r['price']:>9,}  {r['note']}")
+    if "qty" in r: print(f"  {(r['name']+' '+r['spec'])[:30]:32}{r['qty']:>3}{r['unit']}{r['price']:>8,}{r['qty']*r['price']:>9,.0f}  {r['note']}")
 tax = jsround(TOTAL * 0.1)
-print(f"小計 {SUB:,}／諸経費 {TOTAL - SUB:,}（15%={k_raw:,}）／計（税抜）{TOTAL:,}／消費税 {tax:,}／合計（税込）{TOTAL + tax:,}")
+print(f"小計 {SUB:,.0f}／諸経費 {TOTAL - SUB:,.0f}（15%={k_raw:,}）／計（税抜）{TOTAL:,}／消費税 {tax:,}／合計（税込）{TOTAL + tax:,}")
