@@ -9,6 +9,8 @@
    R8.12.17 Kの指示（江口公園見積修正.docx の内訳案、総額 税込93,500 は変わらず）：
      処分費及び運搬費 8,000／撤去跡復旧費（電線保護管設置・コンクリート復旧）10,000（「埋戻し費」から名称変更）／
      高所作業車使用料 0.5日×20,000（電工から分けて新設）／電工（照明灯撤去・配線処理）1.6人×29,000＝46,400／諸経費 10,600。
+   R8.12.17 岐阜市 公園整備課のメール（見積書について追加のお願い）：日付 R8.12.17、見出し「修繕名・修繕場所」→「工事名・工事場所」、
+     内訳は上記どおり（税抜85,000・税込93,500 は変更なし）→ labelKind を ""（工事名・工事場所）に。
 """
 import json, base64, math
 
@@ -35,7 +37,7 @@ data = {"header": {"name": "照明灯撤去工事", "client": "岐阜市長　�
         "place": "江口公園", "validity": "発行日より1ヶ月", "remarks": "",
         "notes": ["検査時期：発注者が給付を終了した旨の通知を受けた日から10日以内",
                   "支払時期：発注者が適法な支払請求を受けた日から30日以内"],
-        "addrKind": "public", "labelKind": "repair", "taxMode": "in", "taxRate": 10, "rows": rows}
+        "addrKind": "public", "labelKind": "", "taxMode": "in", "taxRate": 10, "rows": rows}
 root = "/home/user/kd-mitsumori"
 fname = "江口公園_照明灯撤去工事"; qname = "eguchi-shoumei-tekkyo"
 json.dump(data, open(f"{root}/見積/見積_{fname}.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
