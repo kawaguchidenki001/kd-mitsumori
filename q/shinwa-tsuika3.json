@@ -1,0 +1,39 @@
+{
+ "header": {
+  "name": "新和自動車工業㈱新築工事　追加工事（その3）",
+  "client": "株式会社廣瀬住建",
+  "honorific": "御中",
+  "date": "2026-12-17",
+  "staff": "河口",
+  "no": ""
+ },
+ "place": "",
+ "validity": "発行日より1ヶ月",
+ "remarks": "",
+ "notes": [],
+ "taxMode": "ex",
+ "taxRate": 10,
+ "rows": [
+  {
+   "name": "ホイスト幹線延長",
+   "spec": "CV8sq-3C",
+   "qty": 1,
+   "unit": "式",
+   "price": 46000,
+   "note": "Kの指示 1式 46,000"
+  },
+  {
+   "name": "中電申請手続費（変更）",
+   "spec": "",
+   "qty": 1,
+   "unit": "式",
+   "price": 10000,
+   "note": "Kの指示 1式 10,000"
+  },
+  {
+   "name": "諸経費",
+   "rate": 10.0,
+   "adj": -600
+  }
+ ]
+}
