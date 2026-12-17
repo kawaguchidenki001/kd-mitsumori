@@ -15,7 +15,7 @@
   "支払時期：発注者が適法な支払請求を受けた日から30日以内"
  ],
  "addrKind": "public",
- "labelKind": "repair",
+ "labelKind": "",
  "taxMode": "in",
  "taxRate": 10,
  "rows": [
