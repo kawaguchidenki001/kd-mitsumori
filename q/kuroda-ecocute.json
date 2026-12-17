@@ -1,0 +1,26 @@
+{
+ "header": {
+  "name": "黒田様邸エコキュート取替電気工事",
+  "client": "株式会社廣瀬住建",
+  "honorific": "御中",
+  "date": "2026-12-17",
+  "staff": "河口",
+  "no": ""
+ },
+ "place": "",
+ "validity": "発行日より1ヶ月",
+ "remarks": "",
+ "notes": [],
+ "taxMode": "ex",
+ "taxRate": 10,
+ "rows": [
+  {
+   "name": "エコキュート取替電気工事",
+   "spec": "",
+   "qty": 1,
+   "unit": "式",
+   "price": 30000,
+   "note": "Kの指示 1式 30,000"
+  }
+ ]
+}
