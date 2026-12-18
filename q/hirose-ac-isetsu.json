@@ -3,15 +3,18 @@
   "name": "エアコン取付工事",
   "client": "株式会社廣瀬住建",
   "honorific": "御中",
-  "date": "2026-12-18",
+  "date": "2026-12-19",
   "staff": "河口",
-  "no": ""
+  "no": "261224"
  },
  "place": "名古屋市西区（取外し）・一宮市（取付）",
  "validity": "発行日より1ヶ月",
  "remarks": "",
  "notes": [],
- "taxMode": "ex",
+ "discount": 9545,
+ "discountLabel": "値引き",
+ "taxRound": "floor",
+ "taxMode": "in",
  "taxRate": 10,
  "rows": [
   {
