@@ -399,7 +399,7 @@
       <div class="fld"><label>工事場所</label><input id="h_place" style="width:230px"></div>
     </div>
     <div class="prjcol">
-      <div class="fld"><label>見積No</label><input id="h_no" style="width:100px"><button class="tb" id="b_number" style="padding:3px 7px;font-size:11px;margin-left:4px;" title="見積番号を自動で採ります。過去に同じ工事名の見積があるときは、その見積と同じ番号になります">採番</button></div>
+      <div class="fld"><label>見積No</label><input id="h_no" style="width:100px"><button class="tb" id="b_number" style="padding:3px 7px;font-size:11px;margin-left:4px;" title="見積番号を自動で採ります（今月の年月＋作った順の連番、例 2612○○）。工事名と宛名が同じ過去の見積があるときは、同じ番号にするか確認します">採番</button></div>
       <div class="fld"><label>見積日</label><input type="date" id="h_date" style="width:135px"><button class="tb" id="b_today" style="padding:3px 7px;font-size:11px;margin-left:4px;" title="見積日を今日の日付にします">今日</button><select id="h_datemode" style="margin-left:4px;font:inherit;border:1px solid #C2CCD8;border-radius:3px;padding:3px 5px;background:#fff;"><option value="wareki">和暦</option><option value="seireki">西暦</option></select></div>
     </div>
     <div class="prjcol">
@@ -733,7 +733,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VER="3.32.1";
+  var APP_VER="3.33.0";
   // 単価見積（v3.29.0）：取込JSONの unitPriceOnly:true で、金額欄を「単価見積」、合計を空欄にする（明細は ref 行で単価だけ出す）
   function isUnitOnly(){ return !!(state&&state.doc&&state.doc.unitOnly); }
   // 値引の行の名前（v3.28.0：見積ごとに「出精値引き」などへ変更可。空欄なら従来どおり「値引・端数調整」）
@@ -1061,7 +1061,7 @@
   // ---- 見積No採番用：クラウド既存Noを把握 ----
   var knownNos={};        // 採番用（クラウド既存＋この端末で確保済み）
   var cloudNos={};        // クラウドに実在する見積No → その見積の概要
-  var knownByName={};     // 工事名（正規化）→ 過去の見積（同じ工事名なら同じ番号にするため）
+  var knownByName={};     // 工事名（正規化）→ 過去の見積の一覧（同じ工事名・同じ宛名なら同じ番号にするため）
   // 工事名の突き合わせ用の正規化：全角英数を半角化し、空白を無視
   function normJobName(s){
     s=String(s||"").replace(/[\uFF01-\uFF5E]/g,function(c){ return String.fromCharCode(c.charCodeAt(0)-0xFEE0); });
@@ -1077,9 +1077,20 @@
     knownNos[no]=true;
     cloudNos[no]={name:m.name||"", client:m.client||"", date:m.date||""};
     var k=normJobName(m.name); if(!k) return;
-    var cur=knownByName[k];
-    if(!cur || _betterNo(no, cur.no)) knownByName[k]={no:no, name:m.name||"", client:m.client||"", date:m.date||""};
+    var arr=knownByName[k]||(knownByName[k]=[]);
+    if(!arr.some(function(x){ return x.no===no; })) arr.push({no:no, name:m.name||"", client:m.client||"", date:m.date||""});
   }); }
+  // 宛名の突き合わせ用：敬称・空白・株式会社などの表記ゆれを無視
+  function normClient(s){
+    return normJobName(s).replace(/(御中|様|殿)$/,"").replace(/株式会社|\(株\)|㈱|有限会社|\(有\)|㈲/g,"");
+  }
+  // 同じ工事名「かつ」同じ宛名の過去の見積（改訂・再提出）だけを探す。工事名が同じでも宛名が違えば別の見積（v3.33.0）
+  function findSameJob(name, client){
+    var arr=knownByName[normJobName(name)]; if(!arr||!arr.length) return null;
+    var c=normClient(client), best=null;
+    arr.forEach(function(x){ if(normClient(x.client)===c && (!best || _betterNo(x.no, best.no))) best=x; });
+    return best;
+  }
   function refreshKnownNos(cb){
     cloudList(function(arr){ noteNos(arr); if(cb) cb(); }, function(){ if(cb) cb(); });
   }
@@ -1743,15 +1754,20 @@
     var local=0; try{ local=parseInt(localStorage.getItem(key)||"0",10)||0; }catch(e){}
     var next=Math.max(n, local)+1;
     try{ localStorage.setItem(key, String(next)); }catch(e){}
-    var no=shrt+("0"+next).slice(-2);   // 例：260701（西暦下2桁＋月＋2桁連番）
+    var no=shrt+(next<10?"0"+next:String(next));   // 例：261201（西暦下2桁＋月＋2桁連番。100件目からは3桁で重ならない）
     knownNos[no]=true;
     return no;
   }
   function refreshDocTitle(){ $("#doc_title").textContent="— "+(state.header.name||"（無題）")+"　［見積No. "+(state.header.no||"")+"］"; }
-  // 工事名が過去の見積と同じなら、その見積と同じ番号を引き継ぐ（改訂・再提出で番号を揃える）
+  // 見積Noの付け方（v3.33.0）：基本は「今月の年月＋作った順の連番」（例 2612○○）で、他の見積と重ならない番号。
+  // 工事名「と」宛名が過去の見積と同じとき（改訂・再提出）だけ、その見積と同じ番号にするか確認する。
   function applyNoForCurrent(){
-    var hit=knownByName[normJobName(state.header.name)];
-    if(hit && hit.no){ state.header.no=hit.no; knownNos[hit.no]=true; return hit; }
+    var hit=findSameJob(state.header.name, state.header.client);
+    if(hit && hit.no && confirm("同じ工事名・宛名の見積があります。\n　No. "+hit.no+"　"+(hit.name||"")+noRefText(hit)
+         +"\n\n［OK］同じ番号にする（その見積を上書きして修正・再提出）\n［キャンセル］新しい番号を採る（今月の年月＋連番）")){
+      state.header.no=hit.no; knownNos[hit.no]=true; currentId=hit.no;   // 確認済みなので保存時の上書き確認は出さない
+      return hit;
+    }
     state.header.no=nextEstimateNo(); return null;
   }
   function noRefText(x){ return "（"+(x.date?x.date:"")+(x.client?(x.date?"・":"")+x.client:"")+"）"; }
@@ -1760,7 +1776,7 @@
     refreshKnownNos(function(){
       var hit=applyNoForCurrent(); $("#h_no").value=state.header.no;
       refreshDocTitle(); renderTree(); autosave();
-      setMsg(hit ? ("同じ工事名の見積があるため、同じ番号にしました："+state.header.no+noRefText(hit))
+      setMsg(hit ? ("同じ工事名・宛名の見積と同じ番号にしました："+state.header.no+noRefText(hit))
                  : ("見積番号を採番しました："+state.header.no));
     });
   });
