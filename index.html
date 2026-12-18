@@ -406,6 +406,7 @@
       <div class="fld"><label>担当</label><input id="h_staff" list="staff_list" autocomplete="off" style="width:85px"><datalist id="staff_list"></datalist><button class="tb" id="b_staff" style="padding:3px 7px;font-size:11px;margin-left:4px;">登録</button></div>
       <div class="fld"><label>状態</label><select id="h_status" style="font:inherit;border:1px solid #C2CCD8;border-radius:3px;padding:3px 5px;background:#fff;width:120px;"><option value="">（未設定）</option><option value="提出済">提出済</option><option value="受注">受注</option><option value="失注">失注</option><option value="請求済">請求済</option></select></div>
       <div class="fld"><label>請求日</label><input type="date" id="h_invdate" style="width:135px" title="請求書の日付。空欄のまま請求書を出すと今日の日付が入ります。見積日とは別に持つので、保存しても見積はそのまま残ります"></div>
+      <div class="fld"><label style="display:flex;align-items:center;gap:4px;white-space:nowrap;cursor:pointer;" title="注記の「検査時期：…」「支払時期：…」の行を請求書にも印刷するかどうか（この見積のみ）。チェックなしなら請求書には出しません（見積書には出ます）"><input type="checkbox" id="h_invterms" style="margin:0;">請求書に検査・支払時期</label></div>
     </div>
     <div class="prjcol" style="margin-left:auto;">
       <button class="tb" id="b_products" style="padding:9px 14px;font-size:13px;font-weight:700;" title="照明器具・機器などの型番と定価から明細を追加"><span class="ic">💡</span>商品(型番)</button>
@@ -733,7 +734,7 @@
 <script>
 (function(){
   "use strict";
-  var APP_VER="3.33.0";
+  var APP_VER="3.34.0";
   // 単価見積（v3.29.0）：取込JSONの unitPriceOnly:true で、金額欄を「単価見積」、合計を空欄にする（明細は ref 行で単価だけ出す）
   function isUnitOnly(){ return !!(state&&state.doc&&state.doc.unitOnly); }
   // 値引の行の名前（v3.28.0：見積ごとに「出精値引き」などへ変更可。空欄なら従来どおり「値引・端数調整」）
@@ -1255,6 +1256,7 @@
     if(_ln) _ln.textContent=_L.name; if(_lp) _lp.textContent=_L.place;
     var _hs=$("#h_status"); if(_hs) _hs.value=state.header.status||"";
     var _hi=$("#h_invdate"); if(_hi) _hi.value=(state.header.invDate||"").replace(/\//g,"-");
+    var _ht=$("#h_invterms"); if(_ht) _ht.checked=!!(state.doc&&state.doc.invTerms);
     var _hh=$("#h_honorific"); if(_hh) _hh.value=(state.header.honorific!=null?state.header.honorific:"御中");
     if(!state.dateMode) state.dateMode="wareki"; $("#h_date").value=(state.header.date||"").replace(/\//g,"-"); $("#h_datemode").value=state.dateMode;
     $("#h_no").value=state.header.no||""; $("#h_staff").value=state.header.staff||"";
@@ -1475,6 +1477,10 @@
   });
   $("#h_status").addEventListener("change", function(){ state.header.status=$("#h_status").value; autosave(); setMsg(state.header.status?("状態を「"+state.header.status+"」にしました（保存で共有に反映）"):"状態を未設定にしました"); });
   $("#h_honorific").addEventListener("change", function(){ state.header.honorific=$("#h_honorific").value; autosave(); });
+  $("#h_invterms").addEventListener("change", function(){
+    if(!state.doc) state.doc={}; state.doc.invTerms=$("#h_invterms").checked; autosave();
+    setMsg(state.doc.invTerms?"請求書にも「検査時期・支払時期」の注記を印刷します":"請求書には「検査時期・支払時期」の注記を印刷しません（見積書には出ます）");
+  });
   $("#h_invdate").addEventListener("change", function(){ state.header.invDate=$("#h_invdate").value; autosave(); setMsg(state.header.invDate?("請求日を "+fmtDate(state.header.invDate, state.dateMode)+" にしました（保存で見積と一緒に残ります）"):"請求日を空欄にしました"); });
   $("#b_today").addEventListener("click", function(){
     var d=todayStr();
@@ -2778,8 +2784,8 @@
     state.company=profileToCompany(p);
     state.companyId=p.id;
     try{ localStorage.setItem("ke_company_active", p.id); }catch(e){}
-    state.doc={place:$("#c_place").value,validity:$("#c_validity").value,payment:$("#c_payment").value,remarks:$("#c_remarks").value,
-               notes:$("#c_notes").value, addrKind:(state.doc&&state.doc.addrKind)||"", labelKind:(($("#c_labelkind")||{}).value)||"", taxRound:(state.doc&&state.doc.taxRound)||""};
+    state.doc=Object.assign({}, state.doc||{}, {place:$("#c_place").value,validity:$("#c_validity").value,payment:$("#c_payment").value,remarks:$("#c_remarks").value,
+               notes:$("#c_notes").value, addrKind:(state.doc&&state.doc.addrKind)||"", labelKind:(($("#c_labelkind")||{}).value)||"", taxRound:(state.doc&&state.doc.taxRound)||""});
     saveSettings(); flushMasters(); autosave(); closeCompany(); render();
     setMsg("自社情報を保存しました：「"+companyLabel(p)+"」をこの見積で使用します（クラウドへ送信中…）");
   }
@@ -3360,6 +3366,7 @@
     if(d.payment!=null) state.doc.payment=String(d.payment);
     if(d.addrKind!=null) state.doc.addrKind=(String(d.addrKind)==="public")?"public":"";
     if(d.labelKind!=null) state.doc.labelKind=(String(d.labelKind)==="repair")?"repair":"";
+    if(d.invTerms!=null) state.doc.invTerms=(d.invTerms===true);   // 請求書にも検査時期・支払時期を出す（v3.34.0）
     state.doc.unitOnly=(d.unitPriceOnly===true);   // 単価見積（v3.29.0）：金額欄・合計を空欄にする
     if(d.taxRound!=null) state.doc.taxRound=(String(d.taxRound)==="floor")?"floor":"";   // 消費税の端数：""＝四捨五入／"floor"＝切り捨て   // 見出し：工事名・工事場所／修繕名・修繕場所
     if(d.taxMode==="in"||d.taxMode==="out"||d.taxMode==="ex") state.taxMode=d.taxMode;
@@ -3570,9 +3577,13 @@
   // 見積書の諸経費の下（2行あけて）に出す注記。1行1件、先頭に※を付ける
   function docNotes(){
     // 先頭が全角スペースの行は前の※の続き（※を付けず、全角1字下げで※の後ろにそろえる）v3.24.2
+    // 請求書では「検査時期：」「支払時期：」の行（とその続きの行）を出さない。doc.invTerms で出すこともできる（v3.34.0）
+    var dropTerms=_asInvoice && !(state.doc&&state.doc.invTerms), skip=false;
     return String((state.doc&&state.doc.notes)||"").split(/\r?\n/).map(function(raw){
         var t=raw.trim(); if(!t) return "";
-        if(/^\u3000/.test(raw)) return "\u3000"+t;
+        if(/^\u3000/.test(raw)) return skip?"":"\u3000"+t;
+        skip=dropTerms && /^[※＊*]?\s*(検査時期|支払時期)/.test(t);
+        if(skip) return "";
         return /^[※＊*]/.test(t)?t.replace(/^[＊*]/,"※"):("※"+t);
       }).filter(function(t){ return t; });
   }
