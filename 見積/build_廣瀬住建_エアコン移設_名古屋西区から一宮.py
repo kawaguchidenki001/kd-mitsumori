@@ -16,6 +16,9 @@
    続けて Kの指示：取外し 8,000、取付 20,000 に変更（他の行・諸経費 4,000 はそのまま）。
      雑材は Kの標準だと 1万円切捨てで 100円になるため、1,000円切捨て（1,100）にした。
    続けて Kの指示：諸経費 5,000、運搬費を 1,000円下げる（8,500→7,500）。
+   R8.12.18 Kの指示：値引きを入れて 50,000円に、税込表示（No.261224＝Kのアプリの採番）。
+     → 税込 50,000 ちょうどにする：計（税抜）45,455＋消費税 4,545（1円未満切り捨て）＝50,000。値引き＝55,000－45,455＝9,545。
+       消費税は四捨五入だと 45,455→4,546（50,001）、45,454→4,545（49,999）で 50,000 ちょうどにならないため、この見積だけ切り捨て。
 """
 import json, base64, math
 
@@ -44,10 +47,14 @@ k_raw = jsround(SUB * RATE / 100)
 TOTAL = SUB + 5_000                                    # Kの指示：諸経費 5,000
 rows.append({"name": "諸経費", "rate": RATE, "adj": TOTAL - SUB - k_raw})
 
+PRE = 45_455                                           # 計（税抜）：45,455＋消費税 4,545（切り捨て）＝税込 50,000
+assert PRE + PRE * 10 // 100 == 50_000
+DISC = TOTAL - PRE                                     # 値引き 9,545
 data = {"header": {"name": "エアコン取付工事", "client": "株式会社廣瀬住建", "honorific": "御中",
-                   "date": "2026-12-18", "staff": "河口", "no": ""},
+                   "date": "2026-12-19", "staff": "河口", "no": "261224"},   # No は Kのアプリの採番
         "place": "名古屋市西区（取外し）・一宮市（取付）", "validity": "発行日より1ヶ月", "remarks": "", "notes": [],
-        "taxMode": "ex", "taxRate": 10, "rows": rows}
+        "discount": DISC, "discountLabel": "値引き", "taxRound": "floor",
+        "taxMode": "in", "taxRate": 10, "rows": rows}
 root = "/home/user/kd-mitsumori"
 fname = "廣瀬住建_エアコン移設_名古屋西区から一宮"; qname = "hirose-ac-isetsu"
 json.dump(data, open(f"{root}/見積/見積_{fname}.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
@@ -57,4 +64,4 @@ url = "https://kd-mitsumori.pages.dev/#import=" + base64.urlsafe_b64encode(paylo
 open(f"{root}/見積/取込リンク_{fname}.txt", "w").write(url + f"\nhttps://kd-mitsumori.pages.dev/#q={qname}\n")
 for r in rows:
     if "qty" in r: print(f"  {(r['name']+' '+r['spec'])[:34]:36}{r['qty']:>3}{r['unit']}{r['price']:>8,}{r['qty']*r['price']:>9,}  {r['note']}")
-print(f"雑材以外 {others:,}／小計 {SUB:,}（雑材 {ZAI:,}）／諸経費 {TOTAL - SUB:,}（10%={k_raw:,}）／計（税抜）{TOTAL:,}")
+print(f"雑材以外 {others:,}／小計 {SUB:,}（雑材 {ZAI:,}）／諸経費 {TOTAL - SUB:,}（10%={k_raw:,}）／値引き前 {TOTAL:,}／値引き {DISC:,}／計（税抜）{PRE:,}／消費税 {PRE*10//100:,}／税込 {PRE + PRE*10//100:,}")
