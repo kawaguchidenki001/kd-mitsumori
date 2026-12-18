@@ -11,9 +11,9 @@
  "validity": "発行日より1ヶ月",
  "remarks": "",
  "notes": [],
- "discount": 9545,
+ "discount": 5000,
  "discountLabel": "値引き",
- "taxRound": "floor",
+ "taxRound": "",
  "taxMode": "in",
  "taxRate": 10,
  "rows": [

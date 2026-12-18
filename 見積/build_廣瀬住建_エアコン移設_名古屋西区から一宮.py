@@ -19,6 +19,7 @@
    R8.12.18 Kの指示：値引きを入れて 50,000円に、税込表示（No.261224＝Kのアプリの採番）。
      → 税込 50,000 ちょうどにする：計（税抜）45,455＋消費税 4,545（1円未満切り捨て）＝50,000。値引き＝55,000－45,455＝9,545。
        消費税は四捨五入だと 45,455→4,546（50,001）、45,454→4,545（49,999）で 50,000 ちょうどにならないため、この見積だけ切り捨て。
+   続けて Kの指示：「税抜 50,000円に」→ 値引き 5,000、計（税抜）50,000＋消費税 5,000＝税込 55,000（税込表示のまま、消費税は通常の四捨五入に戻す）。
 """
 import json, base64, math
 
@@ -47,13 +48,12 @@ k_raw = jsround(SUB * RATE / 100)
 TOTAL = SUB + 5_000                                    # Kの指示：諸経費 5,000
 rows.append({"name": "諸経費", "rate": RATE, "adj": TOTAL - SUB - k_raw})
 
-PRE = 45_455                                           # 計（税抜）：45,455＋消費税 4,545（切り捨て）＝税込 50,000
-assert PRE + PRE * 10 // 100 == 50_000
-DISC = TOTAL - PRE                                     # 値引き 9,545
+PRE = 50_000                                           # Kの指示：計（税抜）50,000
+DISC = TOTAL - PRE                                     # 値引き 5,000
 data = {"header": {"name": "エアコン取付工事", "client": "株式会社廣瀬住建", "honorific": "御中",
                    "date": "2026-12-19", "staff": "河口", "no": "261224"},   # No は Kのアプリの採番
         "place": "名古屋市西区（取外し）・一宮市（取付）", "validity": "発行日より1ヶ月", "remarks": "", "notes": [],
-        "discount": DISC, "discountLabel": "値引き", "taxRound": "floor",
+        "discount": DISC, "discountLabel": "値引き", "taxRound": "",
         "taxMode": "in", "taxRate": 10, "rows": rows}
 root = "/home/user/kd-mitsumori"
 fname = "廣瀬住建_エアコン移設_名古屋西区から一宮"; qname = "hirose-ac-isetsu"
